@@ -1,0 +1,6 @@
+{
+  "required": false,
+  "package": "dev.ander507.chalkline.selftest.neoforge",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["QuietHandoff"]
+}
