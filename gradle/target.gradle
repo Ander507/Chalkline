@@ -1,0 +1,63 @@
+import groovy.json.JsonSlurper
+
+// Shared by fabric/build.gradle and neoforge/build.gradle: picks the Minecraft target and wires up sources.
+//   gradlew :fabric:build -Ptarget=1.21.11             builds that jar
+//   gradlew :fabric:compileJava -Ptarget=.. -Pmc=..    compile check against another version of the target
+def table = new JsonSlurper().parse(rootProject.file('versions.json'))
+def targetName = providers.gradleProperty('target').get()
+def target = table.targets.find { it.name == targetName }
+if (target == null) {
+    throw new GradleException("Unknown target '${targetName}'. Pick one of: ${table.targets*.name}")
+}
+def mcVersion = providers.gradleProperty('mc').getOrElse(target.versions[0])
+if (!target.versions.contains(mcVersion)) {
+    throw new GradleException("Minecraft ${mcVersion} is not part of target ${targetName}: ${target.versions}")
+}
+
+ext.target = target
+ext.mcVersion = mcVersion
+ext.mcInfo = table.minecraft[mcVersion]
+
+version = "${project.mod_version}+mc${target.name}"
+group = project.maven_group
+
+// Called by each loader project once its Java plugin is applied.
+ext.wireSources = { String loader ->
+    base { archivesName = "chalkline-${loader}" }
+
+    sourceSets.main {
+        java.srcDir(rootProject.file('core/src/main/java'))
+        java.srcDir(rootProject.file('minecraft/src/main/java'))
+        resources.srcDir(rootProject.file('minecraft/src/main/resources'))
+        // Adapters for Minecraft APIs that differ between targets: one folder per API generation.
+        target.compat.each { java.srcDir(rootProject.file("minecraft/src/${it}/java")) }
+        target[loader].each { java.srcDir("src/${it}/java") }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = target.java as Integer
+    }
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(target.java as Integer)
+    }
+
+    def props = [
+            version      : project.version.toString(),
+            mc_first     : target.versions.first(),
+            mc_last      : target.versions.last(),
+            java_version : target.java,
+            neoforge_min : target.neoforge_min ?: '0',
+    ]
+    tasks.named('processResources') {
+        inputs.properties(props)
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(props) }
+    }
+
+    tasks.withType(Jar).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        from(rootProject.file('LICENSE')) { rename { 'LICENSE_chalkline.txt' } }
+    }
+}

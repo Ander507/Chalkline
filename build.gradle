@@ -1,0 +1,6 @@
+plugins {
+    // 1.21.x is obfuscated and needs the remapping plugin; 26.x ships with real names and uses the plain one.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+    id 'net.neoforged.moddev' version "${moddev_version}" apply false
+}

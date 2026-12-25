@@ -1,0 +1,33 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        maven {
+            name = 'NeoForged'
+            url = 'https://maven.neoforged.net/releases'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'chalkline'
+
+// Everything that does not touch Minecraft. Plain Java 21, unit tested.
+include 'core'
+
+// The two mods. Each compiles core + the shared Minecraft code in minecraft/ + its own loader code,
+// for one Minecraft target at a time (see versions.json). -Ploader=none leaves both out, which makes
+// running the unit tests fast; -Ploader=fabric or neoforge sets up only that toolchain.
+def loader = providers.gradleProperty('loader').getOrElse('both')
+if (!(loader in ['both', 'fabric', 'neoforge', 'none'])) {
+    throw new GradleException("Unknown loader '${loader}'. Use both, fabric, neoforge or none.")
+}
+if (loader in ['both', 'fabric']) include 'fabric'
+if (loader in ['both', 'neoforge']) include 'neoforge'

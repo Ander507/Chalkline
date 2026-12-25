@@ -1,0 +1,22 @@
+apply from: rootProject.file('gradle/target.gradle')
+
+boolean obfuscated = target.obfuscated
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+wireSources('fabric')
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mcVersion}"
+    def mod = obfuscated ? 'modImplementation' : 'implementation'
+    if (obfuscated) {
+        mappings loom.officialMojangMappings()
+    }
+    add(mod, "net.fabricmc:fabric-loader:${project.loader_version}")
+    add(mod, "net.fabricmc.fabric-api:fabric-api:${mcInfo.fabric_api}")
+}

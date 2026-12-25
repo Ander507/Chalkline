@@ -1,0 +1,30 @@
+// Shared logic: data model, storage, editing, geometry and the whole interface.
+// Must never reference net.minecraft or Fabric. The fabric project compiles these sources into every jar.
+plugins {
+    id 'java-library'
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    // Provided by Minecraft at runtime. This is the oldest version any supported release ships (1.21).
+    compileOnly 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Xlint:all,-serial,-processing,-this-escape', '-Werror']
+}
+
+// Language files and the glyph sheet are shared with the mod
+sourceSets.test.resources.srcDir(rootProject.file('minecraft/src/main/resources'))
+
+test {
+    useJUnitPlatform()
+    systemProperty 'chalkline.root', rootProject.projectDir.absolutePath
+}
