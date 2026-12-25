@@ -1,15 +1,47 @@
 {
+  "generations": [
+    {
+      "name": "v26_4"
+    },
+    {
+      "name": "v26_3",
+      "replace": {
+        "net.minecraft.client.renderer.pipeline.RenderPipelines": "net.minecraft.client.renderer.RenderPipelines",
+        "com.mojang.blaze3d.pipeline.RenderPipeline": "com.mojang.renderpearl.api.pipeline.RenderPipeline",
+        "TextureHandle": "AbstractTexture",
+        "atlas.textureView": "atlas.getTextureView",
+        "atlas.sampler": "atlas.getSampler",
+        "SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(event), pitch, 0.25f)": "SimpleSoundInstance.forUI(event, pitch, 0.25f)",
+        "RenderSystem.getCompiledPipelineNullable(wanted, pass.activeSubpass())": "RenderSystem.getCompiledPipelineNullable(wanted)",
+        "graphics -> client.app()": "(graphics, delta) -> client.app()",
+        "import net.minecraft.client.renderer.RenderPassLayouts;": "",
+        "event.registerStaticPipeline(Gpu.MARKS, RenderPassLayouts.COLOR_DEPTH)": "event.registerPipeline(Gpu.MARKS)",
+        "event.registerStaticPipeline(Gpu.LABELS, RenderPassLayouts.COLOR_DEPTH)": "event.registerPipeline(Gpu.LABELS)",
+        "RegisterHudLayersEvent": "RegisterGuiLayersEvent",
+        "new KeyEvent(code, 0, modifiers, false)": "new KeyEvent(code, 0, modifiers)"
+      }
+    }
+  ],
   "targets": [
     {
       "name": "26.4.1",
+      "generation": "v26_4",
       "java": 25,
       "obfuscated": false,
       "versions": [
+        "26.4",
         "26.4.1"
+      ]
+    },
+    {
+      "name": "26.3",
+      "generation": "v26_3",
+      "java": 25,
+      "obfuscated": false,
+      "versions": [
+        "26.3"
       ],
-      "compat": ["v26_4"],
-      "fabric": ["v26_4"],
-      "neoforge": ["v26_4"]
+      "fabric_mixins": true
     }
   ],
   "minecraft": {

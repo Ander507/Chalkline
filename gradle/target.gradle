@@ -9,7 +9,7 @@ def target = table.targets.find { it.name == targetName }
 if (target == null) {
     throw new GradleException("Unknown target '${targetName}'. Pick one of: ${table.targets*.name}")
 }
-def mcVersion = providers.gradleProperty('mc').getOrElse(target.versions[0])
+def mcVersion = providers.gradleProperty('mc').getOrElse(target.versions.last())
 if (!target.versions.contains(mcVersion)) {
     throw new GradleException("Minecraft ${mcVersion} is not part of target ${targetName}: ${target.versions}")
 }
@@ -21,20 +21,45 @@ ext.mcInfo = table.minecraft[mcVersion]
 version = "${project.mod_version}+mc${target.name}"
 group = project.maven_group
 
+// Minecraft's API changes a lot between versions. Everything that touches it is written for the newest one in a "main"
+// folder. Next to it are folders per API generation, listed newest first in versions.json. A target takes each file
+// from its own generation, else from the next newer one, else from main, so a folder holds only what is really different.
+// Plain renames are not worth a file: "replace" in versions.json lists what changes going back to that generation,
+// and is applied to every file that is written for a newer one.
+def generations = table.generations as List
+def own = generations.findIndexOf { it.name == target.generation }
+if (own < 0) throw new GradleException("Unknown generation '${target.generation}'")
+
+ext.overlay = { String name, String kind, List<File> roots ->
+    tasks.register(name, Sync) {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE // The first folder that has a file wins
+        filteringCharset = 'UTF-8'
+        inputs.property('generations', groovy.json.JsonOutput.toJson(generations.take(own + 1)))
+        into(layout.buildDirectory.dir("overlay/${target.name}/${name}"))
+        // From this target's generation up to the newest, then main, which is written for the newest too
+        ((own..0).collect { [generations[it].name, it] } + [['main', 0]]).each { folder, at ->
+            def steps = (at + 1 <= own ? generations[(at + 1)..own] : [])
+                    .collectMany { (it.replace ?: [:]).entrySet() as List }
+                    .collect { [java.util.regex.Pattern.compile("(?<!\\w)" + java.util.regex.Pattern.quote(it.key) + "(?!\\w)"), java.util.regex.Matcher.quoteReplacement(it.value)] }
+            roots.each { root ->
+                from(new File(root, "${folder}/${kind}")) {
+                    if (kind == 'java' && steps) {
+                        filter { String line -> steps.inject(line) { l, step -> step[0].matcher(l).replaceAll(step[1]) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Called by each loader project once its Java plugin is applied.
 ext.wireSources = { String loader ->
     base { archivesName = "chalkline-${loader}" }
 
+    def roots = [file('src'), rootProject.file('minecraft/src')]
     sourceSets.main {
-        java.srcDir(rootProject.file('core/src/main/java'))
-        java.srcDir(rootProject.file('minecraft/src/main/java'))
-        resources.srcDir(rootProject.file('minecraft/src/main/resources'))
-        // Adapters for Minecraft APIs that differ between targets: one folder per API generation.
-        target.compat.each {
-            java.srcDir(rootProject.file("minecraft/src/${it}/java"))
-            resources.srcDir(rootProject.file("minecraft/src/${it}/resources"))
-        }
-        target[loader].each { java.srcDir("src/${it}/java") }
+        java.srcDirs = [rootProject.file('core/src/main/java'), overlay('overlayJava', 'java', roots)]
+        resources.srcDirs = [overlay('overlayResources', 'resources', roots)]
     }
 
     tasks.withType(JavaCompile).configureEach {
@@ -52,6 +77,7 @@ ext.wireSources = { String loader ->
             mc_last      : target.versions.last(),
             java_version : target.java,
             neoforge_min : target.neoforge_min ?: '0',
+            mixins       : target.fabric_mixins ? '"chalkline.mixins.json"' : '',
     ]
     tasks.named('processResources') {
         inputs.properties(props)

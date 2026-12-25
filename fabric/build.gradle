@@ -25,6 +25,7 @@ dependencies {
     }
 }
 
+// The entry point in fabric.mod.json is only read by Mod Menu itself
 if (mcInfo.modmenu) {
     sourceSets.main.java.srcDir('src/modmenu/java')
 }
@@ -40,7 +41,7 @@ fabricApi {
         eula = true
     }
 }
-sourceSets.gametest.java.srcDir(rootProject.file('harness/src/main/java'))
+sourceSets.gametest.java.srcDirs = [overlay('overlayTest', 'java', [file('selftest'), rootProject.file('harness/src')])]
 
 loom.runs.named('clientGameTest') {
     property('chalkline.screenshots', layout.buildDirectory.dir('screenshots').get().asFile.absolutePath)

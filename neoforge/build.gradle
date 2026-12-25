@@ -6,7 +6,7 @@ wireSources('neoforge')
 //   gradlew :neoforge:runSelftest                (-Pbackend=opengl or vulkan to choose the graphics API)
 sourceSets {
     selftest {
-        java.srcDir(rootProject.file('harness/src/main/java'))
+        java.srcDirs = [overlay('overlayTest', 'java', [file('selftest'), rootProject.file('harness/src')])]
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
     }

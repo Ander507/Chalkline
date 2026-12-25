@@ -16,6 +16,7 @@
     "client": ["dev.ander507.chalkline.fabric.FabricEntry"],
     "modmenu": ["dev.ander507.chalkline.fabric.ModMenuEntry"]
   },
+  "mixins": [${mixins}],
   "depends": {
     "fabricloader": ">=0.16",
     "minecraft": ">=${mc_first} <=${mc_last}",

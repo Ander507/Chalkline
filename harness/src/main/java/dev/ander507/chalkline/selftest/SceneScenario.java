@@ -14,8 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.AABB;
@@ -72,11 +70,11 @@ final class SceneScenario implements Scenario {
         steps.add(new Step(mc -> { }, 10, "6_screen"));
         act(2, mc -> {
             var screen = mc.gui.screen();
-            screen.keyPressed(new KeyEvent(InputConstants.KEY_Z, 'z', 64, false));
-            screen.keyPressed(new KeyEvent(InputConstants.KEY_LEFT, 0, 0, false));
-            screen.charTyped(new CharacterEvent('q'));
-            screen.keyReleased(new KeyEvent(InputConstants.KEY_J, 'j', 0, false));
-            screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 27, 0, false));
+            Input.press(screen, InputConstants.KEY_Z, 'z', true);
+            Input.press(screen, InputConstants.KEY_LEFT, 0, false);
+            Input.type(screen, 'q');
+            Input.release(screen, InputConstants.KEY_J, 'j');
+            Input.press(screen, InputConstants.KEY_ESCAPE, 27, false);
         });
         act(5, mc -> {
             LOG.info("view events: {}", view.events);
