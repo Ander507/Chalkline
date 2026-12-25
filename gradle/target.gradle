@@ -40,7 +40,7 @@ ext.overlay = { String name, String kind, List<File> roots ->
         ((own..0).collect { [generations[it].name, it] } + [['main', 0]]).each { folder, at ->
             def steps = (at + 1 <= own ? generations[(at + 1)..own] : [])
                     .collectMany { (it.replace ?: [:]).entrySet() as List }
-                    .collect { [java.util.regex.Pattern.compile("(?<!\\w)" + java.util.regex.Pattern.quote(it.key) + "(?!\\w)"), java.util.regex.Matcher.quoteReplacement(it.value)] }
+                    .collect { [java.util.regex.Pattern.compile((it.key =~ /^\w/ ? "(?<!\\w)" : "") + java.util.regex.Pattern.quote(it.key) + (it.key =~ /\w$/ ? "(?!\\w)" : "")), java.util.regex.Matcher.quoteReplacement(it.value)] }
             roots.each { root ->
                 from(new File(root, "${folder}/${kind}")) {
                     if (kind == 'java' && steps) {
@@ -60,6 +60,12 @@ ext.wireSources = { String loader ->
     sourceSets.main {
         java.srcDirs = [rootProject.file('core/src/main/java'), overlay('overlayJava', 'java', roots)]
         resources.srcDirs = [overlay('overlayResources', 'resources', roots)]
+    }
+
+    // Fabric only, for the few versions whose events miss something. Belongs to exactly the targets that name it.
+    if (loader == 'fabric' && target.fabric_mixins) {
+        sourceSets.main.java.srcDir("mixins/${target.fabric_mixins}/java")
+        sourceSets.main.resources.srcDir("mixins/${target.fabric_mixins}/resources")
     }
 
     tasks.withType(JavaCompile).configureEach {

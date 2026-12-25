@@ -91,6 +91,7 @@ final class SceneScenario implements Scenario {
             camera(mc, -1.5, -58.5, 4.5, 0, 20);
         });
         act(10, mc -> ChalklineClient.get().app().press(Action.MARK));
+        act(1, mc -> check(ChalklineClient.get().app().workspace().markers().size() == 1, "the mark key placed one mark"));
         steps.add(new Step(mc -> { }, 20, "7_real_mod_mark"));
         act(10, mc -> ChalklineClient.get().app().openMenu());
         steps.add(new Step(mc -> { }, 20, "8_real_mod_menu"));

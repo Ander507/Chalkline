@@ -20,6 +20,37 @@
         "RegisterHudLayersEvent": "RegisterGuiLayersEvent",
         "new KeyEvent(code, 0, modifiers, false)": "new KeyEvent(code, 0, modifiers)"
       }
+    },
+    {
+      "name": "v26_2",
+      "replace": {
+        "com.mojang.renderpearl.api.pipeline.RenderPipeline": "com.mojang.blaze3d.pipeline.RenderPipeline",
+        "com.mojang.renderpearl.api.pipeline.PrimitiveTopology": "com.mojang.blaze3d.PrimitiveTopology",
+        "import com.mojang.blaze3d.Blaze3D;": "import net.minecraft.util.Util;",
+        "Blaze3D.openPath": "Util.getPlatform().openPath",
+        "Blaze3D.openUri": "Util.getPlatform().openUri",
+        "}, uri, true));": "}, uri.toString(), true));",
+        "event.shortcutKey()": "Character.toLowerCase(event.key())",
+        "new Gpu.Target(event.getRenderPass())": "new Gpu.Target()",
+        "InputConstants.Type.KEYBOARD": "InputConstants.Type.KEYSYM"
+      }
+    },
+    {
+      "name": "v26_1",
+      "replace": {
+        "com.mojang.blaze3d.PrimitiveTopology": "com.mojang.blaze3d.vertex.VertexFormat",
+        "PrimitiveTopology": "VertexFormat.Mode",
+        "import com.mojang.blaze3d.vertex.VertexFormat.Mode;": "import com.mojang.blaze3d.vertex.VertexFormat;",
+        ".gui.screen()": ".screen",
+        ".gui.setScreen": ".setScreen",
+        ".gui.overlay()": ".getOverlay()",
+        "gui.hud.setOverlayMessage": "gui.setOverlayMessage",
+        "mc.gui.hud.isHidden()": "mc.options.hideGui",
+        "mc.gui.hud.toggle()": "mc.options.hideGui = !mc.options.hideGui",
+        "gui.hud.getChat": "gui.getChat",
+        "mc.gameRenderer.mainRenderTarget()": "mc.getMainRenderTarget()",
+        "world.getConnection()": "world.getClientLevel()"
+      }
     }
   ],
   "targets": [
@@ -41,7 +72,27 @@
       "versions": [
         "26.3"
       ],
-      "fabric_mixins": true
+      "fabric_mixins": "v26_3"
+    },
+    {
+      "name": "26.2",
+      "generation": "v26_2",
+      "java": 25,
+      "obfuscated": false,
+      "versions": [
+        "26.2"
+      ]
+    },
+    {
+      "name": "26.1",
+      "generation": "v26_1",
+      "java": 25,
+      "obfuscated": false,
+      "versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ]
     }
   ],
   "minecraft": {

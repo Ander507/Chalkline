@@ -42,7 +42,8 @@ neoForge {
 
 neoForge.addModdingDependenciesTo(sourceSets.selftest)
 
-// A fresh game directory would stop at the first-launch screens
+// Every run starts empty: marks and worlds left by another version would change the result.
+// The options skip the first-launch screens
 tasks.register('selftestOptions') {
     def options = layout.buildDirectory.file('selftest-run/options.txt')
     // -Poit=true turns on improved (order independent) transparency
@@ -50,6 +51,7 @@ tasks.register('selftestOptions') {
     outputs.upToDateWhen { false }
     doLast {
         def file = options.get().asFile
+        delete(file.parentFile)
         file.parentFile.mkdirs()
         file.text = "onboardAccessibility:false\npauseOnLostFocus:false\nnarrator:0\nsoundCategory_master:0.0\n" +
                 "renderDistance:6\ntutorialStep:none\nimprovedTransparency:${oit}\n"
