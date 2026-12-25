@@ -9,7 +9,7 @@
     "homepage": "https://ander507.dev/docs/chalkline/",
     "sources": "https://github.com/Ander507/Chalkline"
   },
-  "license": "MPL-2.0",
+  "license": "MIT",
   "icon": "assets/chalkline/icon.png",
   "environment": "client",
   "entrypoints": {

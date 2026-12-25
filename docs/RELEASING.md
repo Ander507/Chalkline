@@ -6,7 +6,7 @@ Nothing is published automatically. Uploading takes three deliberate steps: star
 
 Things only the owner can do:
 
-1. Decide the licence ([Licensing](LICENSING.md)) and check the name. A World of Warcraft addon called ChalkLine exists; it is another game and does something else, but search results will show both.
+1. Check the name. A World of Warcraft addon called ChalkLine exists; it is another game and does something else, but search results will show both.
 2. Create the repository on GitHub, private at first. Turn on private vulnerability reporting under Settings > Security, because [SECURITY.md](../SECURITY.md) points to it.
 3. Create the environment `release` with yourself as required reviewer. Without a reviewer the upload would not wait for anyone.
 4. Create the projects on Modrinth (slug `chalkline`) and CurseForge, using the [store text](STORE.md). Both check a new project by hand.

@@ -1,15 +1,6 @@
 # Licensing
 
-The code is planned to be under MPL-2.0. The owner makes the final decision before the repository becomes public, because versions people already have keep the licence they came with.
-
-| | MIT | MPL-2.0 (planned) | LGPL-3.0 |
-| --- | --- | --- | --- |
-| Others may use it in closed mods and modpacks | Yes | Yes | Yes, with conditions on replacing the library |
-| Changes to these files must be shared | No | Yes, file by file | Yes, for the whole library |
-| New files in a fork may be closed | Yes | Yes | Not when they are part of the library |
-| Easy to understand for a mod | Yes | Yes | Less; written with linked libraries in mind |
-
-MPL-2.0 is recommended: anyone may bundle the mod, while someone who improves it and hands it out has to publish the changed files. MIT is the better choice if closed forks are fine.
+The code is under the [MIT License](../LICENSE), like PacketSpy. Anyone may use, change and share it, also in modpacks and closed projects, as long as the copyright notice and the licence text stay with it.
 
 ## Name and artwork
 

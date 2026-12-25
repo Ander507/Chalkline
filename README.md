@@ -47,6 +47,6 @@ More in [Building](docs/BUILDING.md) and [Architecture](docs/ARCHITECTURE.md).
 
 [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [File format](docs/FORMAT.md)
 
-The code is under the [Mozilla Public License 2.0](LICENSE). The name, icon and artwork are not; see [Licensing](docs/LICENSING.md).
+The code is under the [MIT License](LICENSE). The name, icon and artwork are not; see [Licensing](docs/LICENSING.md).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

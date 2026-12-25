@@ -6,7 +6,7 @@ For Modrinth and CurseForge. Use only screenshots from the real game, and list o
 
 **Summary:** Draw your own marks in the world: outlines, symbols, numbers, routes and waypoints for planning traps and builds. Client-side.
 
-**Sides:** client only. **Licence:** MPL-2.0, once decided.
+**Sides:** client only. **Licence:** MIT.
 
 **Modrinth categories:** utility. **CurseForge category:** Map and Information.
 
