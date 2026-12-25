@@ -76,7 +76,8 @@ jobs:
       # A draft: it becomes public when someone presses Publish on GitHub
       - run: |
           version=$(sed -n 's/^mod_version=//p' gradle.properties)
-          gh release view "v$version" > /dev/null 2>&1 || gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Chalkline $version" --notes-file CHANGELOG.md
+          awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
+          gh release view "v$version" > /dev/null 2>&1 || gh release create "v$version" --draft --prerelease="$(case $version in *-*) echo true;; *) echo false;; esac)" --target "$GITHUB_SHA" --title "Chalkline $version" --notes-file notes.md
           gh release upload "v$version" release/* --clobber
         env:
           GH_TOKEN: ${{ github.token }}

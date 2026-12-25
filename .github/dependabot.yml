@@ -11,3 +11,6 @@ updates:
     directories: ["/", "/publish"]
     schedule:
       interval: monthly
+    ignore:
+      # Minecraft brings its own Gson. The core must compile against the oldest one in use
+      - dependency-name: com.google.code.gson:gson
