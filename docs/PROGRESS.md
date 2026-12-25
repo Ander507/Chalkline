@@ -1,6 +1,6 @@
 # Progress
 
-Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **1.0.0-rc.1: all 20 files were sent to CurseForge on 25 December 2026; none has reached Modrinth yet.** The code is public at https://github.com/Ander507/Chalkline.
+Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **1.0.0-rc.1: all 20 files were uploaded to CurseForge and Modrinth on 25 December 2026. Still to do: review by both stores, publishing the GitHub draft, and a test in a normal launcher.** The code is public at https://github.com/Ander507/Chalkline.
 
 ## Done
 
