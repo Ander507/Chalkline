@@ -1,6 +1,6 @@
 # Progress
 
-Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **The mod is not published, and it has no remote repository.**
+Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **The mod is not published.** The code is public at https://github.com/Ander507/Chalkline.
 
 ## Done
 
@@ -15,7 +15,7 @@ Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoFo
 
 ## Next
 
-1. Owner: look at icon and store text, create the GitHub repository and the store projects ([steps](RELEASING.md#before-the-first-release))
+1. Owner: look at icon and store text, create the store projects ([steps](RELEASING.md#before-the-first-release))
 2. Tests on a local server, and with Sodium, Iris and a shader pack, then the other mods on the list
 3. Install the finished jars in a normal launcher, one per loader at least
 4. Independent reviews, then the release candidate

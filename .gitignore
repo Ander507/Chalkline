@@ -7,6 +7,5 @@ release/
 *.iml
 out/
 *.log
-.env
 .DS_Store
 Thumbs.db
