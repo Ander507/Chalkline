@@ -17,6 +17,8 @@ import java.util.Map;
  */
 public final class Glyphs {
     public static final int SIZE = 12;
+    /** Layout of textures/mark/atlas.png, which tools/mark_atlas.py builds from the same file. */
+    static final int CELL = 16, COLUMNS = 16;
 
     /** @param fill the shape; @param edge the one pixel border around it (coordinates -1..13) */
     public record Glyph(List<Rect> fill, List<Rect> edge) { }
@@ -25,6 +27,7 @@ public final class Glyphs {
     public record Rect(int x0, int y0, int x1, int y1) { }
 
     private static final Glyph EMPTY = new Glyph(List.of(), List.of());
+    private static final Map<String, Integer> CELLS = new HashMap<>();
     private static final Map<String, Glyph> GLYPHS = load();
 
     private static final String[] DIGITS = {
@@ -41,7 +44,12 @@ public final class Glyphs {
         return GLYPHS.containsKey(name);
     }
 
-    /** One to three digits, as large as fits the 12 pixel square. */
+    /** Where a symbol sits in the atlas texture, or -1. Interface icons are not in it. */
+    static int cell(String name) {
+        return CELLS.getOrDefault(name, -1);
+    }
+
+    /** For the interface: one to three digits, as large as fits the 12 pixel square. */
     public static Glyph number(int n) {
         String s = Integer.toString(Math.max(0, n));
         int scale = s.length() <= 1 ? 2 : 1;
@@ -73,7 +81,9 @@ public final class Glyphs {
                     if (row == null || row.length() != SIZE) throw new IllegalStateException("Bad glyph " + line);
                     for (int x = 0; x < SIZE; x++) px[y][x] = row.charAt(x) == '#';
                 }
-                out.put(line.substring(1).trim(), build(px));
+                String name = line.substring(1).trim();
+                if (!name.startsWith("UI_") && !name.startsWith("POINT_")) CELLS.put(name, CELLS.size());
+                out.put(name, build(px));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

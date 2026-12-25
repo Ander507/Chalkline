@@ -1,0 +1,12 @@
+license = "MPL-2.0"
+
+[[mods]]
+modId = "chalkline_selftest"
+version = "1"
+displayName = "Chalkline self test"
+
+[[dependencies.chalkline_selftest]]
+modId = "chalkline"
+type = "required"
+ordering = "AFTER"
+side = "CLIENT"

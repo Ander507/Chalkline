@@ -30,7 +30,10 @@ ext.wireSources = { String loader ->
         java.srcDir(rootProject.file('minecraft/src/main/java'))
         resources.srcDir(rootProject.file('minecraft/src/main/resources'))
         // Adapters for Minecraft APIs that differ between targets: one folder per API generation.
-        target.compat.each { java.srcDir(rootProject.file("minecraft/src/${it}/java")) }
+        target.compat.each {
+            java.srcDir(rootProject.file("minecraft/src/${it}/java"))
+            resources.srcDir(rootProject.file("minecraft/src/${it}/resources"))
+        }
         target[loader].each { java.srcDir("src/${it}/java") }
     }
 

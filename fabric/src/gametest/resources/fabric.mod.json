@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "chalkline_test",
+  "version": "1",
+  "name": "Chalkline self test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.ander507.chalkline.selftest.FabricSelfTest"]
+  }
+}

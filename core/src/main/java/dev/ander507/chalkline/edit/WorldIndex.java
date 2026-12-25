@@ -3,6 +3,7 @@ package dev.ander507.chalkline.edit;
 import dev.ander507.chalkline.geom.Cells;
 import dev.ander507.chalkline.geom.RouteMesher;
 import dev.ander507.chalkline.model.Marker;
+import dev.ander507.chalkline.model.MarkerType;
 import dev.ander507.chalkline.model.Route;
 import java.util.Collection;
 import java.util.HashMap;
@@ -61,6 +62,7 @@ public final class WorldIndex {
         c.markers.put(m.id(), m);
         c.version++;
         byBlock.computeIfAbsent(blockKey(m.x(), m.y(), m.z()), k -> new ArrayList<>(2)).add(m);
+        redrawAround(m);
     }
 
     void remove(Marker m) {
@@ -72,6 +74,7 @@ public final class WorldIndex {
         }
         Cell c = cells.get(cellOf(m));
         if (c != null && c.markers.remove(m.id()) != null) touched(c);
+        redrawAround(m);
     }
 
     void add(Route r) {
@@ -92,6 +95,21 @@ public final class WorldIndex {
     void redraw(Marker m) {
         Cell c = cells.get(cellOf(m));
         if (c != null) c.version++;
+        redrawAround(m);
+    }
+
+    /** Block and face marks join with their neighbours, which may lie in the next cell. */
+    private void redrawAround(Marker m) {
+        if (m.type() != MarkerType.BLOCK && m.type() != MarkerType.FACE) return;
+        long own = cellOf(m);
+        long last = own;
+        for (int i = 0; i < 27; i++) {
+            long key = Cells.key(m.x() + i / 9 - 1 >> Cells.SHIFT, m.y() + i / 3 % 3 - 1 >> Cells.SHIFT, m.z() + i % 3 - 1 >> Cells.SHIFT);
+            if (key == own || key == last) continue;
+            last = key;
+            Cell c = cells.get(key);
+            if (c != null) c.version++;
+        }
     }
 
     void redraw(Route r) {

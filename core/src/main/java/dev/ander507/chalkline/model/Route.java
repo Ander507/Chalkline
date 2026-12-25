@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /** A path made of points the player clicked one by one. */
 public record Route(UUID id, UUID profileId, UUID groupId, String dimension, String name, List<Point> points, int color,
-                    int thickness, boolean dotted, boolean arrows, boolean numbered, boolean closed, boolean visible,
+                    int thickness, RouteStyle style, boolean animated, boolean numbered, boolean closed, boolean visible,
                     boolean locked, long created) implements Entity {
     public static final int MAX_POINTS = 2000;
     public static final int MAX_THICKNESS = 4;
@@ -22,6 +22,7 @@ public record Route(UUID id, UUID profileId, UUID groupId, String dimension, Str
     public Route {
         name = Text.line(name, Text.NAME);
         points = List.copyOf(points);
+        if (style == null) style = RouteStyle.LINE;
         thickness = Math.max(1, Math.min(MAX_THICKNESS, thickness));
     }
 
@@ -36,7 +37,7 @@ public record Route(UUID id, UUID profileId, UUID groupId, String dimension, Str
     }
 
     public Route withPoints(List<Point> v) {
-        return new Route(id, profileId, groupId, dimension, name, v, color, thickness, dotted, arrows, numbered, closed, visible, locked, created);
+        return new Route(id, profileId, groupId, dimension, name, v, color, thickness, style, animated, numbered, closed, visible, locked, created);
     }
 
     public Route withPoint(int index, Point p) {
@@ -58,26 +59,26 @@ public record Route(UUID id, UUID profileId, UUID groupId, String dimension, Str
     }
 
     public Route withName(String v) {
-        return new Route(id, profileId, groupId, dimension, v, points, color, thickness, dotted, arrows, numbered, closed, visible, locked, created);
+        return new Route(id, profileId, groupId, dimension, v, points, color, thickness, style, animated, numbered, closed, visible, locked, created);
     }
 
-    public Route withLook(int color, int thickness, boolean dotted, boolean arrows, boolean numbered, boolean closed) {
-        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, dotted, arrows, numbered, closed, visible, locked, created);
+    public Route withLook(int color, int thickness, RouteStyle style, boolean animated, boolean numbered, boolean closed) {
+        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, style, animated, numbered, closed, visible, locked, created);
     }
 
     public Route withVisible(boolean v) {
-        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, dotted, arrows, numbered, closed, v, locked, created);
+        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, style, animated, numbered, closed, v, locked, created);
     }
 
     public Route withLocked(boolean v) {
-        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, dotted, arrows, numbered, closed, visible, v, created);
+        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, style, animated, numbered, closed, visible, v, created);
     }
 
     public Route withGroup(UUID v) {
-        return new Route(id, profileId, v, dimension, name, points, color, thickness, dotted, arrows, numbered, closed, visible, locked, created);
+        return new Route(id, profileId, v, dimension, name, points, color, thickness, style, animated, numbered, closed, visible, locked, created);
     }
 
     public Route withParent(UUID id, UUID profileId, UUID groupId, String dimension) {
-        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, dotted, arrows, numbered, closed, visible, locked, created);
+        return new Route(id, profileId, groupId, dimension, name, points, color, thickness, style, animated, numbered, closed, visible, locked, created);
     }
 }

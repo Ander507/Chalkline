@@ -22,6 +22,9 @@ public interface Canvas {
 
     void popTransform();
 
+    /** Screen pixels per GUI pixel (Minecraft's current GUI scale). */
+    int guiScale();
+
     /** Everything drawn after this call lies above everything drawn before it, text included. */
     void nextLayer();
 }

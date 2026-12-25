@@ -7,9 +7,9 @@
       "versions": [
         "26.4.1"
       ],
-      "compat": [],
-      "fabric": [],
-      "neoforge": []
+      "compat": ["v26_4"],
+      "fabric": ["v26_4"],
+      "neoforge": ["v26_4"]
     }
   ],
   "minecraft": {
@@ -87,6 +87,7 @@
     },
     "26.4.1": {
       "fabric_api": "0.170.1+26.4.1",
+      "modmenu": "22.0.0-rc.3",
       "neoforge": "26.4.1.5-beta"
     }
   }

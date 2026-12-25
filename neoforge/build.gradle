@@ -2,17 +2,57 @@ apply from: rootProject.file('gradle/target.gradle')
 apply plugin: 'net.neoforged.moddev'
 wireSources('neoforge')
 
+// Visual tests, development only and never part of the release jar:
+//   gradlew :neoforge:runSelftest                (-Pbackend=opengl or vulkan to choose the graphics API)
+sourceSets {
+    selftest {
+        java.srcDir(rootProject.file('harness/src/main/java'))
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
 neoForge {
     version = mcInfo.neoforge
 
     mods {
         chalkline { sourceSet sourceSets.main }
+        chalkline_selftest { sourceSet sourceSets.selftest }
     }
 
     runs {
         client {
             client()
             gameDirectory = file("run/${mcVersion}")
+            loadedMods = [mods.chalkline]
+        }
+        selftest {
+            client()
+            sourceSet = sourceSets.selftest
+            gameDirectory = file("build/selftest-run")
+            systemProperty 'chalkline.selftest', providers.gradleProperty('scenario').getOrElse('scene')
+            systemProperty 'chalkline.screenshots', file('build/screenshots').absolutePath
+            programArguments.addAll '--width', '854', '--height', '480'
+            if (providers.gradleProperty('backend').present) {
+                programArguments.addAll '--graphicsBackend', providers.gradleProperty('backend').get()
+            }
         }
     }
 }
+
+neoForge.addModdingDependenciesTo(sourceSets.selftest)
+
+// A fresh game directory would stop at the first-launch screens
+tasks.register('selftestOptions') {
+    def options = layout.buildDirectory.file('selftest-run/options.txt')
+    // -Poit=true turns on improved (order independent) transparency
+    def oit = providers.gradleProperty('oit').getOrElse('false')
+    outputs.upToDateWhen { false }
+    doLast {
+        def file = options.get().asFile
+        file.parentFile.mkdirs()
+        file.text = "onboardAccessibility:false\npauseOnLostFocus:false\nnarrator:0\nsoundCategory_master:0.0\n" +
+                "renderDistance:6\ntutorialStep:none\nimprovedTransparency:${oit}\n"
+    }
+}
+tasks.matching { it.name == 'runSelftest' }.configureEach { dependsOn 'selftestOptions' }

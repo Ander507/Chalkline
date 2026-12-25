@@ -1,22 +1,21 @@
 package dev.ander507.chalkline.geom;
 
+import dev.ander507.chalkline.model.Face;
 import dev.ander507.chalkline.model.Route;
+import dev.ander507.chalkline.model.RouteStyle;
 
 /** Draws the part of a route that lies inside one cell. */
 public final class RouteMesher {
     /** Longer segments are not drawn. Hand-placed points are never this far apart; broken imports might be. */
     public static final double MAX_SEGMENT = 512;
 
-    private static final double DASH = 0.35;
-    private static final double DASH_STEP = 0.6;
-    private static final double ARROW_STEP = 2.5;
+    private static final double CHEVRON_STEP = 0.5, ARROW_STEP = 1.5;
+    /** Free space around a point, so its marker and the connection do not run into each other. */
+    private static final double GAP = 0.16;
 
     private final Mesh.Builder out;
     private final double[] range = new double[2];
-
-    // Orthonormal frame of the current segment
-    private double dx, dy, dz, ux, uy, uz, vx, vy, vz;
-    private double ax, ay, az;
+    private double ax, ay, az, dx, dy, dz;
 
     public RouteMesher(Mesh.Builder out) {
         this.out = out;
@@ -28,38 +27,67 @@ public final class RouteMesher {
         return sq > 1e-6 && sq <= MAX_SEGMENT * MAX_SEGMENT;
     }
 
-    public void add(Route r, int cx, int cy, int cz, Lod lod, float widthScale) {
-        double half = r.thickness() / 32.0 * lod.width * widthScale;
+    public void add(Route r, int cx, int cy, int cz) {
         double bx = (double) cx * Cells.SIZE, by = (double) cy * Cells.SIZE, bz = (double) cz * Cells.SIZE;
+        double size = 0.085 + 0.02 * r.thickness();
         for (int i = 0; i < r.points().size(); i++) {
             Route.Point p = r.points().get(i);
             if (Cells.coord(p.x()) == cx && Cells.coord(p.y()) == cy && Cells.coord(p.z()) == cz) {
-                node(p.x() - bx, p.y() - by, p.z() - bz, half * 1.7, r.color());
+                // The first point is filled, so the direction is clear even without arrows
+                Shapes.quad(out, Face.UP, p.x() - bx, p.y() - by, p.z() - bz, size, i == 0 ? Shapes.DOT : Shapes.WAYPOINT, r.color());
             }
         }
+        if (r.style() == RouteStyle.POINTS) return;
         for (int s = 0; s < r.segments(); s++) {
             Route.Point a = r.points().get(s), b = r.segmentEnd(s);
             if (!drawable(a, b) || !clip(a, b, bx, by, bz, range)) continue;
-            double len = frame(a, b);
+            dx = b.x() - a.x();
+            dy = b.y() - a.y();
+            dz = b.z() - a.z();
+            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            dx /= len;
+            dy /= len;
+            dz /= len;
             ax = a.x() - bx;
             ay = a.y() - by;
             az = a.z() - bz;
-            double from = range[0] * len, to = range[1] * len;
-            if (r.dotted()) {
-                for (double t = Math.floor(from / DASH_STEP) * DASH_STEP; t < to; t += DASH_STEP) {
-                    double t0 = Math.max(from, t), t1 = Math.min(to, t + DASH);
-                    if (t1 > t0) prism(t0, t1, half, r.color());
-                }
-            } else {
-                prism(from, to, half, r.color());
-            }
-            if (r.arrows()) {
-                int n = Math.max(1, (int) (len / ARROW_STEP));
-                for (int i = 0; i < n; i++) {
-                    double t = len * (i + 0.5) / n;
-                    if (t >= from && t < to) arrow(t, Math.max(half * 3, 0.1), r.color());
-                }
-            }
+            double from = Math.max(range[0] * len, Math.min(GAP, len / 4)), to = Math.min(range[1] * len, len - Math.min(GAP, len / 4));
+            if (to > from) segment(r, from, to, Math.min(GAP, len / 4), len - Math.min(GAP, len / 4));
+        }
+    }
+
+    private void segment(Route r, double from, double to, double start, double end) {
+        double reach = 0.075 + 0.02 * r.thickness();
+        if (r.style() != RouteStyle.CHEVRONS) {
+            int pattern = r.style() == RouteStyle.DASHED ? Mesh.DASHED : r.style() == RouteStyle.DOTTED ? Mesh.DOTTED : Mesh.SOLID;
+            line(from, to, start, pattern * 64 + 1.3f + 0.5f * r.thickness(), r.color());
+        }
+        if (r.style() == RouteStyle.CHEVRONS) strip(from, to, start, end, CHEVRON_STEP, reach, 0, r);
+        else if (r.style() == RouteStyle.ARROWS) strip(from, to, start, end, ARROW_STEP, reach * 0.75, 1, r);
+    }
+
+    private void line(double from, double to, double start, float v, int c) {
+        boolean flat = Math.abs(dy) < 0.9;
+        int t = Mesh.direction(dx, dy, dz);
+        // Lies flat when it can; a steep segment turns towards the camera
+        int up = Face.UP.ordinal() << 6 | Face.UP.ordinal() << 9;
+        out.quad(flat && Math.abs(dy) < 0.02 ? Mesh.LINE : Mesh.FREE_LINE, c);
+        for (int i = 0; i < 4; i++) {
+            double at = i == 1 || i == 2 ? to : from;
+            out.vertex(ax + dx * at, ay + dy * at, az + dz * at, (float) (at - start), v, t,
+                    up | Mesh.OUTER | (i < 2 ? 0 : Mesh.SIDE_1 | Mesh.SIDE_2) | (i == 1 || i == 2 ? Mesh.FAR_END : 0));
+        }
+    }
+
+    /** Evenly spaced marks: the step is stretched a little so that a whole number fits between two points. */
+    private void strip(double from, double to, double start, double end, double wanted, double half, int pattern, Route r) {
+        double step = (end - start) / Math.max(1, Math.round((end - start) / wanted));
+        double h = Math.sqrt(dx * dx + dz * dz), ux = h < 1e-4 ? 1 : -dz / h, uz = h < 1e-4 ? 0 : dx / h;
+        int info = pattern | (int) Math.min(8000, Math.round(step / half * 256)) << 2, flags = r.animated() ? Mesh.ANIMATED : 0;
+        out.quad(Mesh.STRIP, r.color());
+        for (int i = 0; i < 4; i++) {
+            double at = i == 1 || i == 2 ? to : from, side = i < 2 ? -half : half;
+            out.vertex(ax + dx * at + ux * side, ay + dy * at, az + dz * at + uz * side, (float) ((at - start) / step), i < 2 ? -1 : 1, info, flags);
         }
     }
 
@@ -77,75 +105,5 @@ public final class RouteMesher {
         range[0] = Math.max(range[0], Math.min(t0, t1));
         range[1] = Math.min(range[1], Math.max(t0, t1));
         return range[0] <= range[1];
-    }
-
-    private double frame(Route.Point a, Route.Point b) {
-        dx = b.x() - a.x();
-        dy = b.y() - a.y();
-        dz = b.z() - a.z();
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        dx /= len;
-        dy /= len;
-        dz /= len;
-        // u: horizontal and perpendicular to the segment. Vertical segments use the x axis.
-        double h = Math.sqrt(dx * dx + dz * dz);
-        if (h < 1e-4) {
-            ux = 1;
-            uz = 0;
-        } else {
-            ux = -dz / h;
-            uz = dx / h;
-        }
-        uy = 0;
-        vx = uy * dz - uz * dy;
-        vy = uz * dx - ux * dz;
-        vz = ux * dy - uy * dx;
-        return len;
-    }
-
-    private void quad(double t0, double u0, double v0, double t1, double u1, double v1, double t2, double u2, double v2, double t3, double u3, double v3, int c) {
-        out.quad(px(t0, u0, v0), py(t0, u0, v0), pz(t0, u0, v0), px(t1, u1, v1), py(t1, u1, v1), pz(t1, u1, v1),
-                px(t2, u2, v2), py(t2, u2, v2), pz(t2, u2, v2), px(t3, u3, v3), py(t3, u3, v3), pz(t3, u3, v3), c);
-    }
-
-    private double px(double t, double u, double v) {
-        return ax + dx * t + ux * u + vx * v;
-    }
-
-    private double py(double t, double u, double v) {
-        return ay + dy * t + uy * u + vy * v;
-    }
-
-    private double pz(double t, double u, double v) {
-        return az + dz * t + uz * u + vz * v;
-    }
-
-    private void prism(double t0, double t1, double h, int c) {
-        int side = Colors.mix(c, 0xFF000000 & c, 0.25f); // Slightly darker sides give the line some body
-        quad(t0, -h, h, t1, -h, h, t1, h, h, t0, h, h, c);
-        quad(t0, -h, -h, t1, -h, -h, t1, h, -h, t0, h, -h, c);
-        quad(t0, h, -h, t1, h, -h, t1, h, h, t0, h, h, side);
-        quad(t0, -h, -h, t1, -h, -h, t1, -h, h, t0, -h, h, side);
-    }
-
-    private void arrow(double t, double r, int c) {
-        double back = t - r, tip = t + r * 1.6;
-        int side = Colors.mix(c, 0xFF000000 & c, 0.25f);
-        quad(back, -r, r, back, r, r, tip, 0, 0, tip, 0, 0, c);
-        quad(back, -r, -r, back, r, -r, tip, 0, 0, tip, 0, 0, c);
-        quad(back, r, -r, back, r, r, tip, 0, 0, tip, 0, 0, side);
-        quad(back, -r, -r, back, -r, r, tip, 0, 0, tip, 0, 0, side);
-        quad(back, -r, -r, back, r, -r, back, r, r, back, -r, r, side);
-    }
-
-    private void node(double x, double y, double z, double h, int c) {
-        int side = Colors.mix(c, 0xFF000000 & c, 0.25f);
-        double x0 = x - h, x1 = x + h, y0 = y - h, y1 = y + h, z0 = z - h, z1 = z + h;
-        out.quad(x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, c);
-        out.quad(x0, y0, z0, x0, y0, z1, x1, y0, z1, x1, y0, z0, side);
-        out.quad(x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, side);
-        out.quad(x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, side);
-        out.quad(x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, side);
-        out.quad(x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, side);
     }
 }

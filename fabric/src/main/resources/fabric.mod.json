@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "chalkline",
+  "version": "${version}",
+  "name": "Chalkline",
+  "description": "Mark. Plan. Execute. Persistent block markers, routes and action sequences for trappers.",
+  "authors": ["Ander507"],
+  "contact": {
+    "homepage": "https://ander507.dev/docs/chalkline/",
+    "sources": "https://github.com/Ander507/Chalkline"
+  },
+  "license": "MPL-2.0",
+  "icon": "assets/chalkline/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.ander507.chalkline.fabric.FabricEntry"],
+    "modmenu": ["dev.ander507.chalkline.fabric.ModMenuEntry"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16",
+    "minecraft": ">=${mc_first} <=${mc_last}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}

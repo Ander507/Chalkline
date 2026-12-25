@@ -19,4 +19,36 @@ dependencies {
     }
     add(mod, "net.fabricmc:fabric-loader:${project.loader_version}")
     add(mod, "net.fabricmc.fabric-api:fabric-api:${mcInfo.fabric_api}")
+    // Optional: the config button in Mod Menu. Skipped for versions without one.
+    if (mcInfo.modmenu) {
+        add(obfuscated ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:modmenu:${mcInfo.modmenu}")
+    }
+}
+
+if (mcInfo.modmenu) {
+    sourceSets.main.java.srcDir('src/modmenu/java')
+}
+
+// Visual tests: a real client, a flat world, screenshots in fabric/build/screenshots. Never part of the release jar.
+//   gradlew :fabric:runClientGameTest            (-Pbackend=opengl or vulkan to choose the graphics API)
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'chalkline_test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+sourceSets.gametest.java.srcDir(rootProject.file('harness/src/main/java'))
+
+loom.runs.named('clientGameTest') {
+    property('chalkline.screenshots', layout.buildDirectory.dir('screenshots').get().asFile.absolutePath)
+    property('chalkline.selftest', providers.gradleProperty('scenario').getOrElse('scene'))
+    def size = providers.gradleProperty('size').getOrElse('854x480').split('x')
+    property('chalkline.size', size.join('x'))
+    programArgs('--width', size[0], '--height', size[1])
+    if (providers.gradleProperty('backend').present) {
+        programArgs('--graphicsBackend', providers.gradleProperty('backend').get())
+    }
 }

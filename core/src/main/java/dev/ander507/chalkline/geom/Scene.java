@@ -19,8 +19,8 @@ import java.util.function.Function;
  * something in its cell changed or it moved to another detail level. A frame without changes allocates next to nothing.
  */
 public final class Scene {
-    /** A GPU mesh and where its origin is in the world. Draw the opaque quads of all entries first, writing depth, then the blended ones. */
-    public record Draw(GpuMesh mesh, int opaqueQuads, int blendedQuads, double x, double y, double z, float alpha) { }
+    /** A GPU mesh and where its origin is in the world. Everything is blended and depth tested, nothing writes depth. */
+    public record Draw(GpuMesh mesh, int quads, double x, double y, double z) { }
 
     /** Text facing the camera, centred on a world position. Must be depth tested. Background is 0 when there is none. */
     public record Label(double x, double y, double z, String text, int color, int background, boolean shadow, float scale, float alpha) { }
@@ -30,8 +30,18 @@ public final class Scene {
         GpuMesh upload(Mesh mesh);
     }
 
-    public record Options(boolean enabled, int range, double fadeStart, double lineWidth, boolean contrast, float fillOpacity,
-                          boolean labels, int labelRange, float labelScale, boolean labelsWhenLookingOnly) { }
+    /**
+     * What the meshes depend on is in the first line; changing it rebuilds them. The rest is read by the shader or per frame.
+     *
+     * @param lineWidth factor on every line; @param fadeStart share of the range at which marks begin to fade
+     */
+    public record Options(boolean join, boolean grid, float fillOpacity, float symbolSize,
+                          boolean enabled, int range, double fadeStart, double lineWidth, boolean contrast, float symbolRange,
+                          boolean labels, int labelRange, float labelScale, boolean labelsWhenLookingOnly) {
+        boolean sameMeshes(Options o) {
+            return o != null && join == o.join && grid == o.grid && fillOpacity == o.fillOpacity && symbolSize == o.symbolSize;
+        }
+    }
 
     private static final long BUILD_BUDGET_NANOS = 1_500_000;
     private static final int MAX_LABELS = 96;
@@ -41,9 +51,8 @@ public final class Scene {
     private static final class Entry {
         WorldIndex.Cell cell;
         GpuMesh gpu;
-        int opaque, blended;
+        int quads;
         int version = -1;
-        Lod lod;
         List<LabelSpot> labels = List.of();
         Draw draw;
         double distance;
@@ -77,13 +86,14 @@ public final class Scene {
         labels.clear();
         rebuilt = 0;
         if (ws == null || dim == null || !opts.enabled) return;
-        if (ws != workspace || !dim.equals(dimension) || !opts.equals(options)) {
+        if (ws != workspace || !dim.equals(dimension) || !opts.sameMeshes(options)) {
             close();
             workspace = ws;
             dimension = dim;
-            options = opts;
-            markers.configure(opts.lineWidth, opts.contrast, opts.fillOpacity);
+            markers.configure(opts.join, opts.grid, opts.fillOpacity, opts.symbolSize);
         }
+        if (options != null && options.range != opts.range) structure = -1;
+        options = opts;
         WorldIndex index = ws.index(dim);
         if (index == null) return;
         int cx = Cells.coord(x), cy = Cells.coord(y), cz = Cells.coord(z);
@@ -114,23 +124,19 @@ public final class Scene {
         long deadline = 0;
         for (int i = 0; i < visible.size(); i++) {
             Entry e = visible.get(i);
-            double nearest = Math.max(0, e.distance - Cells.SIZE / 2.0);
-            Lod lod = Lod.pick(nearest, e.lod);
-            if (e.version == e.cell.version && e.lod == lod) continue;
+            if (e.version == e.cell.version) continue;
             long now = System.nanoTime();
             if (deadline == 0) deadline = now + BUILD_BUDGET_NANOS;
             else if (now > deadline) break; // The rest keeps its old mesh and follows in the next frames
-            rebuild(e, lod, emphasis, uploader);
+            rebuild(e, emphasis, uploader);
         }
 
         for (int i = visible.size() - 1; i >= 0; i--) {
             Entry e = visible.get(i);
             if (e.gpu == null) continue;
-            float alpha = (float) fade(e.distance - Cells.SIZE / 2.0, opts.range, opts.fadeStart);
-            if (alpha <= 0.02f) continue;
-            if (e.draw == null || Math.abs(e.draw.alpha - alpha) > 0.02f || alpha == 1 && e.draw.alpha != 1) {
-                e.draw = new Draw(e.gpu, e.opaque, e.blended, (double) Cells.x(e.cell.key) * Cells.SIZE, (double) Cells.y(e.cell.key) * Cells.SIZE,
-                        (double) Cells.z(e.cell.key) * Cells.SIZE, alpha);
+            if (e.draw == null) {
+                e.draw = new Draw(e.gpu, e.quads, (double) Cells.x(e.cell.key) * Cells.SIZE, (double) Cells.y(e.cell.key) * Cells.SIZE,
+                        (double) Cells.z(e.cell.key) * Cells.SIZE);
             }
             draws.add(e.draw);
         }
@@ -174,22 +180,27 @@ public final class Scene {
         near.add(e);
     }
 
-    private void rebuild(Entry e, Lod lod, Function<Marker, MarkerMesher.Emphasis> emphasis, Uploader uploader) {
+    private void rebuild(Entry e, Function<Marker, MarkerMesher.Emphasis> emphasis, Uploader uploader) {
         rebuilt++;
         free(e);
         e.version = e.cell.version;
-        e.lod = lod;
         int cx = Cells.x(e.cell.key), cy = Cells.y(e.cell.key), cz = Cells.z(e.cell.key);
         builder.clear();
         List<LabelSpot> spots = new ArrayList<>();
+        markers.begin((long) cx << Cells.SHIFT, (long) cy << Cells.SHIFT, (long) cz << Cells.SHIFT);
         for (Marker m : e.cell.markers.values()) {
             if (!workspace.shown(m)) continue;
-            markers.add(m, (long) cx << Cells.SHIFT, (long) cy << Cells.SHIFT, (long) cz << Cells.SHIFT, lod, emphasis.apply(m));
+            markers.add(m, emphasis.apply(m));
             if (!m.label().isEmpty()) spots.add(labelSpot(m));
         }
+        WorldIndex index = workspace.index(dimension);
+        markers.finish((x, y, z, out) -> {
+            List<Marker> there = index.at(x, y, z);
+            for (int i = 0; i < there.size(); i++) if (workspace.shown(there.get(i))) out.marker(there.get(i), emphasis.apply(there.get(i)));
+        });
         for (Route r : e.cell.routes.values()) {
             if (!workspace.shown(r)) continue;
-            routes.add(r, cx, cy, cz, lod, (float) options.lineWidth);
+            routes.add(r, cx, cy, cz);
             routeLabels(r, cx, cy, cz, spots);
         }
         separate(spots);
@@ -197,8 +208,7 @@ public final class Scene {
         Mesh mesh = builder.build();
         if (mesh != null) {
             e.gpu = uploader.upload(mesh);
-            e.opaque = mesh.opaqueQuads();
-            e.blended = mesh.blendedQuads();
+            e.quads = mesh.quads();
         }
     }
 
@@ -226,7 +236,7 @@ public final class Scene {
         }
     }
 
-    private static final Style ROUTE_LABEL = Style.of(dev.ander507.chalkline.model.Outline.THIN, dev.ander507.chalkline.model.Symbol.NONE, 0xF8FAFC).withLabel(0.9f, true, false);
+    private static final Style ROUTE_LABEL = Style.of(dev.ander507.chalkline.model.Outline.PRECISION, dev.ander507.chalkline.model.Symbol.NONE, 0xF8FAFC).withLabel(0.9f, true, false);
 
     /** Stacks labels that would sit on top of each other. */
     private static void separate(List<LabelSpot> spots) {
@@ -266,6 +276,11 @@ public final class Scene {
         }
     }
 
+    /** The options of the current frame, for the values the shader needs. */
+    public Options options() {
+        return options;
+    }
+
     public List<Draw> draws() {
         return draws;
     }
@@ -287,7 +302,7 @@ public final class Scene {
         if (e.gpu != null) e.gpu.close();
         e.gpu = null;
         e.draw = null;
-        e.opaque = e.blended = 0;
+        e.quads = 0;
     }
 
     /** Frees all GPU memory and forgets the world. Call when leaving a world and when the graphics device goes away. */

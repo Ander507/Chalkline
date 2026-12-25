@@ -1,0 +1,25 @@
+license = "MPL-2.0"
+
+[[mods]]
+modId = "chalkline"
+version = "${version}"
+displayName = "Chalkline"
+authors = "Ander507"
+description = "Mark. Plan. Execute. Persistent block markers, routes and action sequences for trappers."
+displayURL = "https://ander507.dev/docs/chalkline/"
+modUrl = "https://github.com/Ander507/Chalkline"
+iconFile = "assets/chalkline/icon.png"
+
+[[dependencies.chalkline]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_min},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.chalkline]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${mc_first},${mc_last}]"
+ordering = "NONE"
+side = "CLIENT"
