@@ -5,7 +5,9 @@
 <p align="center"><b>Mark. Plan. Execute.</b><br>Draw your own marks in the Minecraft world.</p>
 
 <p align="center">
-  <a href="https://github.com/Ander507/Chalkline/releases"><b>Download</b></a> &nbsp;|&nbsp;
+  <a href="https://modrinth.com/mod/chalkline"><b>Modrinth</b></a> &nbsp;|&nbsp;
+  <a href="https://www.curseforge.com/projects/1904263"><b>CurseForge</b></a> &nbsp;|&nbsp;
+  <a href="https://github.com/Ander507/Chalkline/releases"><b>GitHub downloads</b></a> &nbsp;|&nbsp;
   <a href="https://ander507.dev/docs/chalkline"><b>Documentation</b></a> &nbsp;|&nbsp;
   <a href="https://ander507.dev/docs/chalkline/getting-started/first-marks"><b>First marks</b></a> &nbsp;|&nbsp;
   <a href="https://github.com/Ander507/Chalkline/issues"><b>Report a problem</b></a>
@@ -42,12 +44,14 @@ The mod is in English and Danish.
 ## Install
 
 1. Install [Fabric](https://fabricmc.net/use/installer/) or [NeoForge](https://neoforged.net/) for your Minecraft version.
-2. Download the file for your loader and version from [Releases](https://github.com/Ander507/Chalkline/releases).
+2. Download the file for your loader and version from [Modrinth](https://modrinth.com/mod/chalkline), [CurseForge](https://www.curseforge.com/projects/1904263) or [GitHub](https://github.com/Ander507/Chalkline/releases).
 3. Put it in the `mods` folder. On Fabric, add [Fabric API](https://modrinth.com/mod/fabric-api) too.
 
 Chalkline runs on Minecraft 1.21 to 26.4.1. Which file fits which version is in [Supported versions](https://ander507.dev/docs/chalkline/getting-started/supported-versions), and the [installation guide](https://ander507.dev/docs/chalkline/getting-started/installation) has every step.
 
 > [!NOTE]
+> Modrinth and CurseForge are still reviewing Chalkline, so those pages open when it is approved. Until then, use GitHub.
+>
 > 1.0.0-rc.1 is a test version. Please [report](https://github.com/Ander507/Chalkline/issues) what does not work.
 
 ## Keys
