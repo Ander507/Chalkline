@@ -1,0 +1,80 @@
+name: Release
+
+# Only started by hand. Uploading also needs the approval set up on the "release" environment.
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Really upload. Leave off for a dry run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  dry-run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: jars-*
+          path: downloaded
+      - run: mkdir release && find downloaded -name '*.jar' -exec mv {} release/ \;
+      - run: ./gradlew -p publish checksums publishMods --continue
+      - run: cat release/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files-${{ github.job }}
+          path: release
+
+  upload:
+    if: inputs.upload && github.ref == 'refs/heads/main'
+    needs: dry-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      # The very files the dry run was made with
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files-dry-run
+          path: release
+      - run: cd release && sha256sum --check SHA256SUMS
+      # A draft: it becomes public when someone presses Publish on GitHub
+      - run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          gh release view "v$version" > /dev/null 2>&1 || gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Chalkline $version" --notes-file CHANGELOG.md
+          gh release upload "v$version" release/* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: ./gradlew -p publish publishMods -Pupload=true -Pcurseforge_id="$CURSEFORGE_ID" --continue
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}

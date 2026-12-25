@@ -1,0 +1,21 @@
+name: Idea
+description: Suggest a change
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: checkboxes
+    id: fair
+    attributes:
+      label: Fair play
+      options:
+        - label: The idea is not on the list in FAIR_PLAY.md
+          required: true

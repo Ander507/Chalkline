@@ -1,0 +1,36 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not post server addresses, coordinates, tokens or your whole config folder.
+  - type: input
+    id: version
+    attributes:
+      label: Chalkline file
+      placeholder: chalkline-fabric-1.0.0+mc26.4.1.jar
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods and shader packs
+      description: Does it also happen without them?
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant lines from the log
+      render: text

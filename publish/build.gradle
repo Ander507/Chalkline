@@ -1,0 +1,104 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+// Uploads finished jars. A build of its own, so that nothing is compiled or changed between testing and uploading.
+//   gradlew -p publish check                            what would be uploaded, and whether everything is there
+//   gradlew -p publish publishMods                      dry run, writes the requests to publish/build
+//   gradlew -p publish publishMods -Pupload=true        the real thing, needs both tokens
+//   gradlew -p publish publishModrinth_fabric_26.4.1 -Pupload=true      one file again after a failure
+plugins {
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
+}
+
+def root = file('..')
+def table = new JsonSlurper().parse(new File(root, 'versions.json'))
+def settings = new Properties()
+new File(root, 'gradle.properties').withInputStream { settings.load(it) }
+version = settings.mod_version
+def modVersion = settings.mod_version as String
+def jars = file(providers.gradleProperty('jars').getOrElse(new File(root, 'release').path))
+def upload = providers.gradleProperty('upload').getOrElse('false') == 'true'
+
+// Only versions that were run and looked at are announced. A target without any is left out.
+def files = []
+table.targets.each { target ->
+    ['fabric', 'neoforge'].each { loader ->
+        def verified = target.verified?.get(loader) ?: []
+        def unknown = verified - target.versions
+        if (unknown) throw new GradleException("${target.name}: ${unknown} is not part of the target")
+        if (verified) files << [loader: loader, target: target.name, versions: verified, java: target.java,
+                                jar: new File(jars, "chalkline-${loader}-${modVersion}+mc${target.name}.jar")]
+    }
+}
+
+def changelogText = {
+    def wanted = version.toString().replaceFirst(/-.*/, '')
+    def section = new File(root, 'CHANGELOG.md').getText('UTF-8').split(/(?m)^## /).drop(1).find { it.startsWith(wanted) }
+    if (section == null) throw new GradleException("CHANGELOG.md has nothing about ${wanted}")
+    section.readLines().drop(1).join('\n').trim()
+}()
+
+publishMods {
+    dryRun = !upload
+    changelog = changelogText
+    type = modVersion.contains('-alpha') ? ALPHA : modVersion.contains('-') ? BETA : STABLE
+
+    files.each { f ->
+        def name = "_${f.loader}_${f.target}"
+        def title = "Chalkline ${modVersion} for ${f.loader == 'fabric' ? 'Fabric' : 'NeoForge'} ${f.versions.size() == 1 ? f.versions[0] : f.versions.first() + '-' + f.versions.last()}"
+        modrinth('modrinth' + name) {
+            accessToken = providers.environmentVariable('MODRINTH_TOKEN')
+            projectId = providers.gradleProperty('modrinth_id').orElse('chalkline')
+            file = f.jar
+            version = "${modVersion}+mc${f.target}-${f.loader}"
+            displayName = title
+            minecraftVersions.addAll(f.versions)
+            modLoaders.add(f.loader)
+            environment = CLIENT_ONLY
+            if (f.loader == 'fabric') requires('fabric-api')
+        }
+        curseforge('curseforge' + name) {
+            accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+            projectId = providers.gradleProperty('curseforge_id').orElse('0')
+            file = f.jar
+            version = "${modVersion}+mc${f.target}"
+            displayName = title
+            minecraftVersions.addAll(f.versions)
+            modLoaders.add(f.loader)
+            javaVersions.add(JavaVersion.toVersion(f.java))
+            client = true
+            server = false
+            if (f.loader == 'fabric') requires('fabric-api')
+        }
+    }
+}
+
+tasks.register('check') {
+    description = 'Lists the files that would be uploaded and stops when something is missing.'
+    doLast {
+        def problems = []
+        files.each { f ->
+            def ok = f.jar.file
+            println "${ok ? 'ok     ' : 'MISSING'} ${f.jar.name}  ${f.versions.join(', ')}"
+            if (!ok) problems << "${f.jar.name} is missing"
+        }
+        if (upload) {
+            if (!System.getenv('MODRINTH_TOKEN')) problems << 'MODRINTH_TOKEN is not set'
+            if (!System.getenv('CURSEFORGE_TOKEN')) problems << 'CURSEFORGE_TOKEN is not set'
+            if (!project.hasProperty('curseforge_id')) problems << 'curseforge_id is not set'
+        }
+        if (files.empty) problems << 'No target has verified versions'
+        if (problems) throw new GradleException(problems.join('\n'))
+    }
+}
+tasks.matching { it.name.startsWith('publish') }.configureEach { dependsOn 'check' }
+
+tasks.register('checksums') {
+    description = 'Writes SHA256SUMS next to the jars.'
+    dependsOn 'check'
+    doLast {
+        new File(jars, 'SHA256SUMS').text = files.collect { f ->
+            "${MessageDigest.getInstance('SHA-256').digest(f.jar.bytes).encodeHex()}  ${f.jar.name}\n"
+        }.sort { it.substring(66) }.join('')
+    }
+}
