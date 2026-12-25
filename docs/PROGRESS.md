@@ -1,6 +1,6 @@
 # Progress
 
-Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **The mod is not published.** The code is public at https://github.com/Ander507/Chalkline.
+Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **1.0.0-rc.1: all 20 files were sent to CurseForge on 25 December 2026; none has reached Modrinth yet.** The code is public at https://github.com/Ander507/Chalkline.
 
 ## Done
 
@@ -9,7 +9,7 @@ Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoFo
 - Mark renderer: eight styles, joined shapes, own pixel icons ([numbers](BENCHMARKS.md)); [waypoints](WAYPOINTS.md)
 - All versions, ten files for each loader ([what was run](COMPATIBILITY.md))
 - Icon, README, policy files, issue and pull request templates, format and architecture documents
-- GitHub Actions for builds and releases, and the publishing build in `publish/` ([Releasing](RELEASING.md)). The dry run works locally; the workflows have never run on GitHub
+- GitHub Actions for builds and releases, and the publishing build in `publish/` ([Releasing](RELEASING.md)). The first upload reached CurseForge, but Modrinth refused the address `chalkline` because it wants the project ID. The ID is now the variable `MODRINTH_ID`, and a run can be limited to one store
 - [Store text](STORE.md)
 - Docs for the website: 20 pages, online since 25 December 2026 at https://ander507.dev/docs/chalkline, marked as not released yet
 

@@ -8,6 +8,11 @@ on:
         description: Really upload. Leave off for a dry run
         type: boolean
         default: false
+      store:
+        description: Where to upload. Pick one store to repeat only what failed
+        type: choice
+        options: [both, modrinth, curseforge]
+        default: both
 
 permissions:
   contents: read
@@ -37,7 +42,9 @@ jobs:
           pattern: jars-*
           path: downloaded
       - run: mkdir release && find downloaded -name '*.jar' -exec mv {} release/ \;
-      - run: ./gradlew -p publish checksums publishMods --continue
+      - run: ./gradlew -p publish checksums publishMods -Pstore="$STORE" --continue
+        env:
+          STORE: ${{ inputs.store }}
       - run: cat release/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -73,8 +80,10 @@ jobs:
           gh release upload "v$version" release/* --clobber
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: ./gradlew -p publish publishMods -Pupload=true -Pcurseforge_id="$CURSEFORGE_ID" --continue
+      - run: ./gradlew -p publish publishMods -Pupload=true -Pstore="$STORE" -Pmodrinth_id="$MODRINTH_ID" -Pcurseforge_id="$CURSEFORGE_ID" --continue
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_ID: ${{ vars.MODRINTH_ID }}
           CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+          STORE: ${{ inputs.store }}

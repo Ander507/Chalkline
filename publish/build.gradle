@@ -18,6 +18,13 @@ version = settings.mod_version
 def modVersion = settings.mod_version as String
 def jars = file(providers.gradleProperty('jars').getOrElse(new File(root, 'release').path))
 def upload = providers.gradleProperty('upload').getOrElse('false') == 'true'
+// both, modrinth or curseforge: after a half failed upload only the missing store is repeated
+def store = providers.gradleProperty('store').getOrElse('both')
+if (!(store in ['both', 'modrinth', 'curseforge'])) throw new GradleException("Unknown store ${store}")
+def toModrinth = store != 'curseforge'
+def toCurseforge = store != 'modrinth'
+// The plugin takes the project's ID of eight characters, not its address
+def modrinthId = providers.gradleProperty('modrinth_id').getOrElse('')
 
 // Only versions that were run and looked at are announced. A target without any is left out.
 def files = []
@@ -46,9 +53,9 @@ publishMods {
     files.each { f ->
         def name = "_${f.loader}_${f.target}"
         def title = "Chalkline ${modVersion} for ${f.loader == 'fabric' ? 'Fabric' : 'NeoForge'} ${f.versions.size() == 1 ? f.versions[0] : f.versions.first() + '-' + f.versions.last()}"
-        modrinth('modrinth' + name) {
+        if (toModrinth) modrinth('modrinth' + name) {
             accessToken = providers.environmentVariable('MODRINTH_TOKEN')
-            projectId = providers.gradleProperty('modrinth_id').orElse('chalkline')
+            projectId = modrinthId ?: '00000000'
             file = f.jar
             version = "${modVersion}+mc${f.target}-${f.loader}"
             displayName = title
@@ -57,7 +64,7 @@ publishMods {
             environment = CLIENT_ONLY
             if (f.loader == 'fabric') requires('fabric-api')
         }
-        curseforge('curseforge' + name) {
+        if (toCurseforge) curseforge('curseforge' + name) {
             accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
             projectId = providers.gradleProperty('curseforge_id').orElse('0')
             file = f.jar
@@ -83,9 +90,10 @@ tasks.register('check') {
             if (!ok) problems << "${f.jar.name} is missing"
         }
         if (upload) {
-            if (!System.getenv('MODRINTH_TOKEN')) problems << 'MODRINTH_TOKEN is not set'
-            if (!System.getenv('CURSEFORGE_TOKEN')) problems << 'CURSEFORGE_TOKEN is not set'
-            if (!project.hasProperty('curseforge_id')) problems << 'curseforge_id is not set'
+            if (toModrinth && !System.getenv('MODRINTH_TOKEN')) problems << 'MODRINTH_TOKEN is not set'
+            if (toModrinth && !(modrinthId ==~ /[0-9a-zA-Z]{8}/)) problems << 'modrinth_id is not a Modrinth project ID'
+            if (toCurseforge && !System.getenv('CURSEFORGE_TOKEN')) problems << 'CURSEFORGE_TOKEN is not set'
+            if (toCurseforge && !providers.gradleProperty('curseforge_id').getOrElse('')) problems << 'curseforge_id is not set'
         }
         if (files.empty) problems << 'No target has verified versions'
         if (problems) throw new GradleException(problems.join('\n'))

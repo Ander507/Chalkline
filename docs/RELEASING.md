@@ -7,10 +7,10 @@ Nothing is published automatically. Uploading takes three deliberate steps: star
 Things only the owner can do:
 
 1. Check the name. A World of Warcraft addon called ChalkLine exists; it is another game and does something else, but search results will show both.
-2. Create the repository on GitHub, private at first. Turn on private vulnerability reporting under Settings > Security, because [SECURITY.md](../SECURITY.md) points to it.
+2. Keep private vulnerability reporting on under Settings > Security, because [SECURITY.md](../SECURITY.md) points to it.
 3. Create the environment `release` with yourself as required reviewer. Without a reviewer the upload would not wait for anyone.
 4. Create the projects on Modrinth (slug `chalkline`) and CurseForge, using the [store text](STORE.md). Both check a new project by hand.
-5. Add `MODRINTH_TOKEN` (only the right to create versions) and `CURSEFORGE_TOKEN` as secrets of the environment, and the CurseForge project number as the variable `CURSEFORGE_ID`.
+5. Add `MODRINTH_TOKEN` (the rights to create versions and read projects) and `CURSEFORGE_TOKEN` as secrets of the environment, and the variables `MODRINTH_ID` (the project ID of eight characters, not the address) and `CURSEFORGE_ID` (the project number).
 
 ## Every release
 
@@ -22,11 +22,11 @@ Things only the owner can do:
 
 ## When an upload fails halfway
 
-Files that arrived stay there. Repeat only the missing one, with the same jars from the workflow's `release-files` artifact in `release/`:
+Files that arrived stay there. If one whole store failed, start the Release workflow again with that store chosen under `store`. Otherwise repeat only the missing file, with the same jars from the workflow's `release-files` artifact in `release/`:
 
 ```sh
-./gradlew -p publish publishModrinth_fabric_26.4.1 -Pupload=true
-./gradlew -p publish publishCurseforge_neoforge_1.21.11 -Pupload=true -Pcurseforge_id=<number>
+./gradlew -p publish publishModrinth_fabric_26.4.1 -Pupload=true -Pstore=modrinth -Pmodrinth_id=<id>
+./gradlew -p publish publishCurseforge_neoforge_1.21.11 -Pupload=true -Pstore=curseforge -Pcurseforge_id=<number>
 ```
 
 ## Try it locally
