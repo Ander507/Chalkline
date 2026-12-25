@@ -1,6 +1,6 @@
 # Progress
 
-Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **Nothing is published, and there is no remote repository.**
+Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoForge. **The mod is not published, and it has no remote repository.**
 
 ## Done
 
@@ -11,16 +11,15 @@ Updated 25 December 2026. Runs on Minecraft 1.21 to 26.4.1 with Fabric and NeoFo
 - Icon, README, policy files, issue and pull request templates, format and architecture documents
 - GitHub Actions for builds and releases, and the publishing build in `publish/` ([Releasing](RELEASING.md)). The dry run works locally; the workflows have never run on GitHub
 - [Store text](STORE.md)
-- Docs for the website: 20 pages on the branch `docs-platform` of the website repository, not online
+- Docs for the website: 20 pages, online since 25 December 2026 at https://ander507.dev/docs/chalkline, marked as not released yet
 
 ## Next
 
 1. Owner: decide the licence, look at icon and store text, create the GitHub repository and the store projects ([steps](RELEASING.md#before-the-first-release))
-2. Owner: put the docs online
-3. Tests on a local server, and with Sodium, Iris and a shader pack, then the other mods on the list
-4. Install the finished jars in a normal launcher, one per loader at least
-5. Independent reviews, then the release candidate
-6. A wide banner for the README and the stores
+2. Tests on a local server, and with Sodium, Iris and a shader pack, then the other mods on the list
+3. Install the finished jars in a normal launcher, one per loader at least
+4. Independent reviews, then the release candidate
+5. A wide banner for the README and the stores
 
 ## Good to know
 - Code that depends on the Minecraft version: see [Architecture](ARCHITECTURE.md). `versions.json` is the one list of targets, generations and verified versions
