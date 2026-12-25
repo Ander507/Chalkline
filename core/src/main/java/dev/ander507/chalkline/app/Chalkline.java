@@ -14,6 +14,7 @@ import dev.ander507.chalkline.model.Profile;
 import dev.ander507.chalkline.model.Route;
 import dev.ander507.chalkline.model.RouteStyle;
 import dev.ander507.chalkline.model.Sequence;
+import dev.ander507.chalkline.model.Waypoint;
 import dev.ander507.chalkline.store.Palettes;
 import dev.ander507.chalkline.store.Presets;
 import dev.ander507.chalkline.store.Settings;
@@ -44,6 +45,7 @@ public final class Chalkline {
     private final Runner runner = new Runner();
     private final Stopwatch stopwatch = new Stopwatch();
     private final Hud hud = new Hud(this);
+    private final Waypoints waypoints = new Waypoints(this);
 
     private WorldId world;
     private WorkspaceStore.Info info;
@@ -134,6 +136,7 @@ public final class Chalkline {
             save();
         }
         scene.close();
+        waypoints.closed();
         workspace = null;
         problem = null;
         info = null;
@@ -184,6 +187,10 @@ public final class Chalkline {
     public void press(Action action) {
         if (action == Action.MENU) {
             openMenu();
+            return;
+        }
+        if (action.name().startsWith("WAYPOINT")) {
+            if (ready()) waypoints.press(action);
             return;
         }
         if (action.name().startsWith("PRESET_")) {
@@ -504,12 +511,13 @@ public final class Chalkline {
                 case Group g -> touched.add(g.profileId());
                 case Sequence s -> touched.add(s.profileId());
                 case Profile p -> touched.add(p.id());
+                case Waypoint w -> touched.add(w.profileId()); // May be null, which is no profile
                 default -> { }
             }
         }
         List<Change> dates = new ArrayList<>();
         for (UUID id : touched) {
-            Profile p = workspace.profile(id);
+            Profile p = id == null ? null : workspace.profile(id);
             if (p != null) dates.add(new Change(p, p.withModified(now())));
         }
         workspace.applySilently(new Edit("chalkline.edit.touch", dates));
@@ -554,7 +562,7 @@ public final class Chalkline {
         // Compared by value in Scene, so building it every frame does not cause rebuilds
         Scene.Options o = new Scene.Options(s.joinMarks.get(), s.blockGrid.get(), s.fillOpacity.get().floatValue(), s.symbolSize.get().floatValue(),
                 on, s.renderDistance.get(), s.fadeStart.get(), strong ? Math.max(1.5, s.lineWidth.get()) : s.lineWidth.get(), strong || s.contrastBorder.get(),
-                s.symbolRange.get().floatValue(), s.labels.get(), s.labelDistance.get(), s.labelScale.get().floatValue(), s.labelsOnlyLookedAt.get());
+                s.symbolRange.get().floatValue(), s.labels.get(), s.labelDistance.get(), s.labelScale.get().floatValue(), s.labelsOnlyLookedAt.get(), s.reducedMotion.get());
         if (!o.equals(sceneOptions)) sceneOptions = o;
         Workspace ws = workspace;
         scene.update(ws, dimension, sceneOptions, m -> runner.emphasis(ws, m), x, y, z, dx, dy, dz, halfAngle, uploader);
@@ -589,7 +597,7 @@ public final class Chalkline {
         platform.overlay(tr(key, args));
     }
 
-    private void deny(String key, Object... args) {
+    void deny(String key, Object... args) {
         say(key, args);
         sound(Platform.Sound.DENY);
     }
@@ -654,6 +662,10 @@ public final class Chalkline {
 
     public WorldId world() {
         return world;
+    }
+
+    public Waypoints waypoints() {
+        return waypoints;
     }
 
     public Runner runner() {

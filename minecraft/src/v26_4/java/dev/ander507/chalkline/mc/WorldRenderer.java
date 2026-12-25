@@ -15,6 +15,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.ander507.chalkline.geom.GpuMesh;
 import dev.ander507.chalkline.geom.Mesh;
 import dev.ander507.chalkline.geom.Scene;
+import dev.ander507.chalkline.geom.WaypointLayer;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,6 +61,21 @@ public final class WorldRenderer implements Scene.Uploader {
             .withCull(false)
             .build();
 
+    /** Waypoint labels. They write depth, so water and clouds behind one stay behind it. */
+    public static final RenderPipeline LABELS = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withLocation(Identifier.fromNamespaceAndPath("chalkline", "pipeline/labels"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("chalkline", "core/label"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("chalkline", "core/label"))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+            .withCull(false)
+            .build();
+
     private static final class Uploaded implements GpuMesh {
         private GpuBuffer buffer;
 
@@ -84,6 +100,8 @@ public final class WorldRenderer implements Scene.Uploader {
     private boolean irisChecked;
     private boolean failed;
     private TextureHandle atlas;
+    private final LabelRenderer waypoints = new LabelRenderer();
+    private int waypointIndices;
 
     @Override
     public GpuMesh upload(Mesh mesh) {
@@ -93,12 +111,13 @@ public final class WorldRenderer implements Scene.Uploader {
     /** Builds this frame's geometry and submits the labels. Must run outside any render pass. */
     public void collect(CameraRenderState state, PoseStack pose, SubmitNodeCollector collector) {
         draws = List.of();
-        indices = 0;
+        indices = waypointIndices = 0;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || ChalklineClient.get() == null) return;
         if (!irisChecked) {
             irisChecked = true;
             IrisSupport.assign(MARKS);
+            IrisSupport.assign(LABELS);
         }
         FrameSource frames = ChalklineClient.get().frames();
         camera = state.pos;
@@ -115,16 +134,21 @@ public final class WorldRenderer implements Scene.Uploader {
             quads = Math.max(quads, draws.get(i).quads());
         }
         indices = quads * 6;
+        Vector3f right = state.orientation.transform(new Vector3f(1, 0, 0)), up = state.orientation.transform(new Vector3f(0, 1, 0));
+        waypointIndices = 6 * waypoints.build(frames.waypoints(GameCalls.dimension(mc.level), new WaypointLayer.Camera(camera.x, camera.y, camera.z,
+                right.x, right.y, right.z, up.x, up.y, up.z, look.x, look.y, look.z, tanX, tanY, mc.getWindow().getWidth(), mc.getWindow().getHeight(),
+                mc.options.getEffectiveRenderDistance() * 24.0), mc.font::width), mc.font, state.orientation);
+
         // Neither growing the shared index buffer nor loading a texture is allowed once a pass is open
-        if (indices > 0) {
-            RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(indices);
+        if (indices + waypointIndices > 0) {
+            RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(Math.max(indices, waypointIndices));
             atlas = mc.getTextureManager().getTexture(ATLAS); // The first call uploads it
         }
 
         Scene.Options o = frames.scene().options();
         if (o != null) {
             float end = o.range();
-            settings.m00((float) o.lineWidth()).m01(o.contrast() ? 1 : 0).m02(System.nanoTime() / 1_000_000L % 1_000_000L / 1000f).m03(o.symbolRange())
+            settings.m00((float) o.lineWidth()).m01(o.contrast() ? 1 : 0).m02(o.still() ? 0 : System.nanoTime() / 1_000_000L % 1_000_000L / 1000f).m03(o.symbolRange())
                     .m10(end * (float) Math.min(o.fadeStart(), 0.98)).m11(end);
         }
 
@@ -156,13 +180,41 @@ public final class WorldRenderer implements Scene.Uploader {
 
     /** Draws the meshes into the open main pass: one call per visible cell, one pipeline, one texture. */
     public void draw(RenderPass pass) {
-        if (indices == 0) return;
-        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(MARKS, pass.activeSubpass());
-        if (pipeline == null) { // A broken driver or resource pack must not take the game down
-            if (!failed) LoggerFactory.getLogger("Chalkline").error("The mark shader did not load; marks are not drawn");
-            failed = true;
-            return;
+        drawMarks(pass);
+        drawWaypoints(pass);
+    }
+
+    private void drawWaypoints(RenderPass pass) {
+        if (waypointIndices == 0) return;
+        CompiledRenderPipeline pipeline = compiled(LABELS, pass);
+        if (pipeline == null) return;
+        RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+        pass.setPipeline(pipeline);
+        RenderSystem.bindDefaultUniforms(pass);
+        pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), WHITE, noOffset, settings));
+        pass.setIndexBuffer(sequential.getBuffer(), sequential.type());
+        pass.setVertexBuffer(0, waypoints.buffer().slice());
+        for (LabelRenderer.Batch b : waypoints.batches()) {
+            // Everything here is made of whole pixels, which the atlas sampler keeps sharp
+            pass.setUniform("Sampler0", b.texture() == null ? atlas.textureView() : b.texture(), atlas.sampler());
+            pass.drawIndexed(b.quads() * 6, 1, 0, b.firstQuad() * 4, 0);
         }
+    }
+
+    /** A broken driver or resource pack must not take the game down. */
+    private CompiledRenderPipeline compiled(RenderPipeline wanted, RenderPass pass) {
+        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(wanted, pass.activeSubpass());
+        if (pipeline == null) {
+            if (!failed) LoggerFactory.getLogger("Chalkline").error("A Chalkline shader did not load; its marks are not drawn");
+            failed = true;
+        }
+        return pipeline;
+    }
+
+    private void drawMarks(RenderPass pass) {
+        if (indices == 0) return;
+        CompiledRenderPipeline pipeline = compiled(MARKS, pass);
+        if (pipeline == null) return;
         RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         boolean bound = false;
         for (int i = 0; i < draws.size(); i++) {

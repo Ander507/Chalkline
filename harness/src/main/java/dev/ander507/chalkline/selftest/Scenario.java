@@ -15,6 +15,13 @@ public interface Scenario {
 
     List<Step> steps();
 
+    /** Whether it wants generated terrain, with the seed below, in place of a flat world. */
+    default boolean terrain() {
+        return this instanceof WaypointScenario;
+    }
+
+    String SEED = "chalkline";
+
     static Scenario byName(String name) {
         return switch (name) {
             case "scene" -> new SceneScenario();
@@ -22,6 +29,8 @@ public interface Scenario {
             case "places" -> new MarksScenario("places");
             case "motion" -> new MarksScenario("motion");
             case "bench" -> new MarksScenario("bench");
+            case "waypoints" -> new WaypointScenario(false);
+            case "waypoint-bench" -> new WaypointScenario(true);
             default -> throw new IllegalArgumentException("Unknown scenario " + name);
         };
     }

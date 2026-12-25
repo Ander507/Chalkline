@@ -19,6 +19,7 @@ import dev.ander507.chalkline.model.Profile;
 import dev.ander507.chalkline.model.Route;
 import dev.ander507.chalkline.model.Sequence;
 import dev.ander507.chalkline.model.Style;
+import dev.ander507.chalkline.model.Waypoint;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -48,14 +49,14 @@ public final class Exchange {
     public static final int VERSION = 1;
     public static final long MAX_BYTES = 16 << 20;
     public static final int MAX_MARKERS = 50_000, MAX_ROUTES = 2_000, MAX_GROUPS = 1_000, MAX_PROFILES = 200,
-            MAX_SEQUENCES = 1_000, MAX_PRESETS = 500, MAX_PALETTES = 100, MAX_DEPTH = 32;
+            MAX_SEQUENCES = 1_000, MAX_PRESETS = 500, MAX_PALETTES = 100, MAX_WAYPOINTS = 10_000, MAX_DEPTH = 32;
 
     public record ExportOptions(boolean relative, int ox, int oy, int oz, boolean notes, boolean descriptions) { }
 
     public record Content(List<Profile> profiles, List<Group> groups, List<Marker> markers, List<Route> routes,
-                          List<Sequence> sequences, List<Preset> presets, List<Palettes.Palette> palettes) { }
+                          List<Sequence> sequences, List<Preset> presets, List<Palettes.Palette> palettes, List<Waypoint> waypoints) { }
 
-    /** @param min lowest block of all markers and route points, zero when there are none */
+    /** @param min lowest block of all markers, route points and waypoints, zero when there are none */
     public record Preview(Content content, boolean relative, int skipped, int[] min, int[] max, Set<String> dimensions) { }
 
     public enum Duplicates { SKIP, REPLACE, KEEP_BOTH }
@@ -87,6 +88,13 @@ public final class Exchange {
         List<Sequence> sequences = c.sequences.stream().map(s -> new Sequence(s.id(), s.profileId(), s.name(),
                 o.descriptions ? s.description() : "", s.steps(), 0)).toList();
 
+        // A waypoint whose profile is not in the file travels without one
+        Set<UUID> included = new HashSet<>();
+        for (Profile p : profiles) included.add(p.id());
+        List<Waypoint> waypoints = c.waypoints.stream().map(p -> new Waypoint(p.id(), included.contains(p.profileId()) ? p.profileId() : null,
+                p.folder(), p.category(), p.name(), o.descriptions ? p.description() : "", p.dimension(), p.x() - ox, p.y() - oy, p.z() - oz,
+                p.color(), p.icon(), p.visible(), p.detail(), p.range(), Expiry.NEVER, 0)).toList();
+
         Writer text = new OutputStreamWriter(out, StandardCharsets.UTF_8);
         JsonWriter w = new JsonWriter(text);
         w.beginObject();
@@ -100,6 +108,7 @@ public final class Exchange {
         Codec.array(w, "markers", markers, m -> Codec.encode(m, styles.get(m.style())));
         Codec.array(w, "routes", routes, Codec::encode);
         Codec.array(w, "sequences", sequences, Codec::encode);
+        Codec.array(w, "waypoints", waypoints, Codec::encode);
         Codec.array(w, "presets", c.presets, Codec::encode);
         Codec.array(w, "palettes", c.palettes, Palettes::encode);
         w.endObject();
@@ -108,6 +117,7 @@ public final class Exchange {
 
     private static String kind(Content c) {
         if (!c.markers.isEmpty() || !c.routes.isEmpty() || !c.sequences.isEmpty()) return c.profiles.size() == 1 ? "profile" : "collection";
+        if (!c.waypoints.isEmpty()) return "waypoints";
         return !c.presets.isEmpty() ? "presets" : !c.palettes.isEmpty() ? "palettes" : "collection";
     }
 
@@ -171,8 +181,8 @@ public final class Exchange {
         if (version < 1) throw new ExchangeException("malformed");
         Codec.Reading read = new Codec.Reading();
         for (JsonElement e : list(o, "styles", MAX_MARKERS)) read.entry("styles", e, Codec.SCHEMA);
-        String[] sections = {"profiles", "groups", "markers", "routes", "sequences"};
-        int[] limits = {MAX_PROFILES, MAX_GROUPS, MAX_MARKERS, MAX_ROUTES, MAX_SEQUENCES};
+        String[] sections = {"profiles", "groups", "markers", "routes", "sequences", "waypoints"};
+        int[] limits = {MAX_PROFILES, MAX_GROUPS, MAX_MARKERS, MAX_ROUTES, MAX_SEQUENCES, MAX_WAYPOINTS};
         for (int i = 0; i < sections.length; i++) {
             for (JsonElement e : list(o, sections[i], limits[i])) {
                 if (sections[i].equals("routes") && e.isJsonObject() && e.getAsJsonObject().get("pts") instanceof JsonArray pts
@@ -197,7 +207,7 @@ public final class Exchange {
             }
         }
         Workspace.Snapshot s = read.link();
-        Content content = new Content(s.profiles(), s.groups(), s.markers(), s.routes(), s.sequences(), presets, palettes);
+        Content content = new Content(s.profiles(), s.groups(), s.markers(), s.routes(), s.sequences(), presets, palettes, s.waypoints());
 
         int[] min = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, max = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         Set<String> dimensions = new TreeSet<>();
@@ -208,6 +218,10 @@ public final class Exchange {
         for (Route r : content.routes) {
             dimensions.add(r.dimension());
             for (Route.Point p : r.points()) bounds(min, max, (int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
+        }
+        for (Waypoint w : content.waypoints) {
+            dimensions.add(w.dimension());
+            bounds(min, max, w.x(), w.y(), w.z());
         }
         if (min[0] > max[0]) {
             min = new int[3];
@@ -284,7 +298,42 @@ public final class Exchange {
             changes.add(new Change(null, copy.withSteps(s.steps().stream()
                     .map(step -> new Sequence.Step(step.text(), markers.get(step.markerId()))).toList())));
         }
+        waypoints(c, target, o, profiles, changes);
         return new Edit("chalkline.edit.import", changes);
+    }
+
+    /** Waypoints without a profile are compared with those already here, so importing a file twice adds them once. */
+    private static void waypoints(Content c, Workspace target, ImportOptions o, Map<UUID, UUID> profiles, List<Change> changes) {
+        if (c.waypoints.isEmpty()) return;
+        record Place(UUID profile, String dimension, int x, int y, int z, String name) {
+            static Place of(Waypoint w) {
+                return new Place(w.profileId(), w.dimension(), w.x(), w.y(), w.z(), w.name());
+            }
+        }
+        Map<Place, Waypoint> here = new HashMap<>();
+        if (o.duplicates != Duplicates.KEEP_BOTH) for (Waypoint w : target.waypoints()) here.put(Place.of(w), w);
+        long now = System.currentTimeMillis();
+        for (Waypoint w : c.waypoints) {
+            long x = o.mirrorX ? -(long) w.x() : w.x(), z = o.mirrorZ ? -(long) w.z() : w.z();
+            for (int i = 0; i < Math.floorMod(o.quarterTurns, 4); i++) {
+                long t = x;
+                x = -z;
+                z = t;
+            }
+            x += o.dx;
+            z += o.dz;
+            long y = (long) w.y() + o.dy;
+            if (!Marker.validPosition(x, y, z)) continue;
+            Waypoint placed = w.copy(UUID.randomUUID(), w.name(), now).withProfile(profiles.get(w.profileId()))
+                    .withPosition(dimension(o, w.dimension()), (int) x, (int) y, (int) z);
+            Waypoint twin = here.get(Place.of(placed));
+            if (twin != null) {
+                if (o.duplicates == Duplicates.SKIP || target.locked(twin)) continue;
+                here.remove(Place.of(placed));
+                changes.add(new Change(twin, null));
+            }
+            changes.add(new Change(null, placed));
+        }
     }
 
     private static Marker twin(Workspace target, Marker m) {

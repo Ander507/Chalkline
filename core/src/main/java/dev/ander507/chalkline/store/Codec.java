@@ -28,6 +28,7 @@ import dev.ander507.chalkline.model.RouteStyle;
 import dev.ander507.chalkline.model.Sequence;
 import dev.ander507.chalkline.model.Style;
 import dev.ander507.chalkline.model.Symbol;
+import dev.ander507.chalkline.model.Waypoint;
 import dev.ander507.chalkline.model.SymbolLook;
 import dev.ander507.chalkline.model.Text;
 import java.io.IOException;
@@ -98,6 +99,7 @@ public final class Codec {
         array(w, "sequences", s.sequences(), Codec::encode);
         array(w, "notes", s.notes(), Codec::encode);
         array(w, "sessions", s.sessions(), Codec::encode);
+        array(w, "waypoints", s.waypoints(), Codec::encode);
         w.endObject();
         w.flush();
     }
@@ -145,7 +147,7 @@ public final class Codec {
         if (schema < 0 || r.peek() != JsonToken.END_DOCUMENT) throw new IOException("not a workspace file");
         Workspace.Snapshot s = read.link();
         return new Decoded(new Workspace.Snapshot(activeProfile, activeGroup, s.profiles(), s.groups(), s.markers(), s.routes(),
-                s.sequences(), s.notes(), s.sessions()), read.skipped);
+                s.sequences(), s.notes(), s.sessions(), s.waypoints()), read.skipped);
     }
 
     /** Collects entries and then drops those without a parent or with a repeated id, so nothing vanishes unnoticed. */
@@ -158,6 +160,7 @@ public final class Codec {
         private final List<Sequence> sequences = new ArrayList<>();
         private final List<Note> notes = new ArrayList<>();
         private final List<PracticeSession> sessions = new ArrayList<>();
+        private final List<Waypoint> waypoints = new ArrayList<>();
         int skipped;
 
         void entry(String section, JsonElement e, int schema) {
@@ -173,6 +176,7 @@ public final class Codec {
                     case "sequences" -> sequences.add(sequence(o));
                     case "notes" -> notes.add(note(o));
                     case "sessions" -> sessions.add(session(o));
+                    case "waypoints" -> waypoints.add(waypoint(o));
                     default -> { }
                 }
             } catch (RuntimeException bad) {
@@ -223,7 +227,13 @@ public final class Codec {
                 if (profileIds.contains(s.profileId()) && ids.add(s.id())) ss.add(s);
                 else skipped++;
             }
-            return new Workspace.Snapshot(null, null, ps, gs, ms, rs, ss, unique(notes, ids), unique(sessions, ids));
+            List<Waypoint> ws = new ArrayList<>(waypoints.size());
+            for (Waypoint w : unique(waypoints, ids)) {
+                boolean known = w.profileId() == null || profileIds.contains(w.profileId());
+                ws.add(known ? w : w.withProfile(null)); // The place matters more than the profile it was filed under
+                if (!known) skipped++;
+            }
+            return new Workspace.Snapshot(null, null, ps, gs, ms, rs, ss, unique(notes, ids), unique(sessions, ids), ws);
         }
 
         private <T extends Entity> List<T> unique(List<T> list, Set<UUID> ids) {
@@ -309,12 +319,7 @@ public final class Codec {
         number(o, "n", m.number());
         flags(o, m.visible(), m.locked());
         number(o, "c", m.created());
-        if (m.expiry().temporary()) {
-            JsonArray ex = new JsonArray();
-            ex.add(m.expiry().kind().name());
-            ex.add(m.expiry().at());
-            o.add("ex", ex);
-        }
+        expiry(o, m.expiry());
         return o;
     }
 
@@ -370,6 +375,34 @@ public final class Codec {
         number(o, "c", n.created());
         number(o, "m", n.modified());
         return o;
+    }
+
+    static JsonObject encode(Waypoint w) {
+        JsonObject o = head(w.id());
+        if (w.profileId() != null) o.addProperty("pr", w.profileId().toString());
+        text(o, "fo", w.folder());
+        if (w.category() != Waypoint.Category.PLACE) o.addProperty("ca", w.category().name());
+        text(o, "n", w.name());
+        text(o, "de", w.description());
+        o.addProperty("d", w.dimension());
+        o.add("at", numbers(w.x(), w.y(), w.z()));
+        o.addProperty("col", w.color());
+        if (w.icon() != Symbol.PIN) o.addProperty("i", w.icon().name());
+        if (!w.visible()) o.addProperty("v", false);
+        if (w.detail() != Waypoint.Detail.DEFAULT) o.addProperty("dl", w.detail().name());
+        number(o, "rg", w.range());
+        expiry(o, w.expiry());
+        number(o, "c", w.created());
+        return o;
+    }
+
+    static Waypoint waypoint(JsonObject o) {
+        JsonArray at = o.getAsJsonArray("at");
+        int[] pos = position(finite(at.get(0)), finite(at.get(1)), finite(at.get(2)));
+        return new Waypoint(id(o, "id"), optionalId(o, "pr"), str(o, "fo"), constant(o, "ca", Waypoint.Category.PLACE), str(o, "n"), str(o, "de"),
+                dimension(o), pos[0], pos[1], pos[2], color(o, "col", 0xFF35D5E8), constant(o, "i", Symbol.PIN), bool(o, "v", true),
+                constant(o, "dl", Waypoint.Detail.DEFAULT), (int) Math.max(0, Math.min(Waypoint.MAX_RANGE, num(o, "rg", 0))), expiry(o),
+                (long) num(o, "c", 0));
     }
 
     static JsonObject encode(PracticeSession s) {
@@ -441,13 +474,7 @@ public final class Codec {
             JsonArray b = o.getAsJsonArray("b");
             box = Box.of(finite(b.get(0)), finite(b.get(1)), finite(b.get(2)), finite(b.get(3)), finite(b.get(4)), finite(b.get(5)));
         }
-        Expiry expiry = Expiry.NEVER;
-        if (o.has("ex")) {
-            JsonArray ex = o.getAsJsonArray("ex");
-            Expiry.Kind kind = Expiry.Kind.valueOf(ex.get(0).getAsString());
-            if (kind == Expiry.Kind.DISCONNECT) expiry = Expiry.DISCONNECT;
-            else if (kind == Expiry.Kind.TIME) expiry = new Expiry(kind, (long) finite(ex.get(1)));
-        }
+        Expiry expiry = expiry(o);
         MarkerType type = MarkerType.valueOf(o.get("ty").getAsString()); // An unknown type cannot be guessed
         return new Marker(id(o, "id"), id(o, "pr"), optionalId(o, "gr"), type, dimension(o), pos[0], pos[1], pos[2],
                 constant(o, "f", Face.UP), px, py, pz, box, integer(o, "r"), style, str(o, "l"), str(o, "de"), integer(o, "n"),
@@ -518,6 +545,26 @@ public final class Codec {
 
     private static void text(JsonObject o, String key, String value) {
         if (!value.isEmpty()) o.addProperty(key, value);
+    }
+
+    private static void expiry(JsonObject o, Expiry e) {
+        if (e.temporary()) {
+            JsonArray ex = new JsonArray();
+            ex.add(e.kind().name());
+            ex.add(e.at());
+            o.add("ex", ex);
+        }
+    }
+
+    private static Expiry expiry(JsonObject o) {
+        Expiry expiry = Expiry.NEVER;
+        if (o.has("ex")) {
+            JsonArray ex = o.getAsJsonArray("ex");
+            Expiry.Kind kind = Expiry.Kind.valueOf(ex.get(0).getAsString());
+            if (kind == Expiry.Kind.DISCONNECT) expiry = Expiry.DISCONNECT;
+            else if (kind == Expiry.Kind.TIME) expiry = new Expiry(kind, (long) finite(ex.get(1)));
+        }
+        return expiry;
     }
 
     private static void number(JsonObject o, String key, long value) {

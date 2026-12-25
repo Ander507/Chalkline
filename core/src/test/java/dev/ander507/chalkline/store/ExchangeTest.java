@@ -28,7 +28,7 @@ class ExchangeTest {
     private static final Exchange.ExportOptions ABSOLUTE = new Exchange.ExportOptions(false, 0, 0, 0, true, true);
 
     private static Exchange.Content content(Workspace.Snapshot s) {
-        return new Exchange.Content(s.profiles(), s.groups(), s.markers(), s.routes(), s.sequences(), List.of(), List.of());
+        return new Exchange.Content(s.profiles(), s.groups(), s.markers(), s.routes(), s.sequences(), List.of(), List.of(), s.waypoints());
     }
 
     private static String export(Exchange.Content c, Exchange.ExportOptions o) throws IOException {
@@ -71,7 +71,7 @@ class ExchangeTest {
         Route route = new Route(UUID.randomUUID(), Fixtures.PROFILE.id(), null, "mod:cave", "",
                 List.of(new Route.Point(7_000_003.5, 65, -7_000_001, "")), -1, 1, dev.ander507.chalkline.model.RouteStyle.LINE, false, false, false, true, false, 1_700_000_000_000L);
         String json = export(new Exchange.Content(List.of(Fixtures.PROFILE), List.of(Fixtures.GROUP), List.of(far), List.of(route),
-                List.of(), List.of(), List.of()), new Exchange.ExportOptions(true, 7_000_001, 64, -7_000_001, false, false));
+                List.of(), List.of(), List.of(), List.of()), new Exchange.ExportOptions(true, 7_000_001, 64, -7_000_001, false, false));
         for (String secret : new String[]{"700000", "4102444800000", "1700000000000", "careful"}) assertFalse(json.contains(secret), secret);
         Preview p = read(json);
         assertTrue(p.relative());
@@ -120,7 +120,7 @@ class ExchangeTest {
         Route route = new Route(UUID.randomUUID(), Fixtures.PROFILE.id(), null, Fixtures.OVERWORLD, "",
                 List.of(new Route.Point(m.x() + m.px(), m.y() + m.py(), m.z() + m.pz(), "")), -1, 1, dev.ander507.chalkline.model.RouteStyle.LINE, false, false, false, true, false, 0);
         Preview p = read(export(new Exchange.Content(List.of(Fixtures.PROFILE), List.of(Fixtures.GROUP), List.of(m), List.of(route),
-                List.of(), List.of(), List.of()), ABSOLUTE));
+                List.of(), List.of(), List.of(), List.of()), ABSOLUTE));
         Preview turned = apply(p, move(1, false, false));
         Marker t = turned.content().markers().get(0);
         Route.Point point = turned.content().routes().get(0).points().get(0);
@@ -138,7 +138,7 @@ class ExchangeTest {
     @Test
     void duplicatesAreSkippedReplacedOrKept() throws Exception {
         Workspace.Snapshot one = new Workspace.Snapshot(null, null, List.of(Fixtures.PROFILE), List.of(Fixtures.GROUP),
-                List.of(Fixtures.marker(MarkerType.BLOCK, 1, 2, 3, Face.UP)), List.of(), List.of(), List.of(), List.of());
+                List.of(Fixtures.marker(MarkerType.BLOCK, 1, 2, 3, Face.UP)), List.of(), List.of(), List.of(), List.of(), List.of());
         Preview p = read(export(content(one), ABSOLUTE));
         for (Duplicates d : Duplicates.values()) {
             Workspace w = new Workspace(one);

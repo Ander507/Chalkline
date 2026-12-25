@@ -14,7 +14,7 @@ public final class FabricSelfTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         Path out = Path.of(System.getProperty("chalkline.screenshots", "screenshots"));
         Scenario scenario = Scenario.byName(System.getProperty("chalkline.selftest", "scene"));
-        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+        try (TestSingleplayerContext world = (scenario.terrain() ? context.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(Scenario.SEED)) : context.worldBuilder()).create()) {
             world.getConnection().waitForChunksRender();
             for (Scenario.Step step : scenario.steps()) {
                 context.runOnClient(step.action()::accept);

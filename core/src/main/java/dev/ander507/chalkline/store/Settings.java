@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 
 /** All settings. Each option is declared once and drives both the file and the settings screen. */
 public final class Settings {
-    public enum Category { GENERAL, RENDERING, INTERFACE, ACCESSIBILITY, PRIVACY }
+    public enum Category { GENERAL, RENDERING, WAYPOINTS, INTERFACE, ACCESSIBILITY, PRIVACY }
 
     public enum PointSnap {
         OFF(0), HALF(2), QUARTER(4), EIGHTH(8), SIXTEENTH(16);
@@ -27,6 +27,9 @@ public final class Settings {
             this.steps = steps;
         }
     }
+
+    /** CUSTOM follows the four switches below it. */
+    public enum WaypointLabel { COMPACT, STANDARD, DETAILED, CUSTOM }
 
     public enum InterfaceSize { SMALLER, NORMAL, LARGER }
 
@@ -201,6 +204,20 @@ public final class Settings {
     public final Int labelDistance = integer("labelDistance", Category.RENDERING, 32, 4, 96, 4);
     public final Dbl labelScale = decimal("labelScale", Category.RENDERING, 1, 0.5, 2.5, 0.25);
     public final Bool labelsOnlyLookedAt = bool("labelsOnlyLookedAt", Category.RENDERING, false);
+
+    /** Off removes every waypoint feature from play, for servers that do not allow it. Saved waypoints stay saved. */
+    public final Bool waypoints = bool("waypoints", Category.WAYPOINTS, true);
+    public final Choice<WaypointLabel> waypointLabel = choice("waypointLabel", Category.WAYPOINTS, WaypointLabel.STANDARD);
+    public final Bool waypointIcon = bool("waypointIcon", Category.WAYPOINTS, true);
+    public final Bool waypointName = bool("waypointName", Category.WAYPOINTS, true);
+    public final Bool waypointDistance = bool("waypointDistance", Category.WAYPOINTS, true);
+    public final Bool waypointCoordinates = bool("waypointCoordinates", Category.WAYPOINTS, false);
+    public final Int waypointRange = integer("waypointRange", Category.WAYPOINTS, 512, 64, 8192, 64);
+    public final Int waypointLimit = integer("waypointLimit", Category.WAYPOINTS, 24, 1, 64, 1);
+    public final Dbl waypointScale = decimal("waypointScale", Category.WAYPOINTS, 1, 0.5, 2.5, 0.25);
+    public final Dbl waypointBackground = decimal("waypointBackground", Category.WAYPOINTS, 0.6, 0, 1, 0.05);
+    public final Bool waypointShadow = bool("waypointShadow", Category.WAYPOINTS, false);
+    public final Dbl waypointFade = decimal("waypointFade", Category.WAYPOINTS, 0.8, 0.2, 1, 0.05);
 
     public final Int wheelSize = integer("wheelSize", Category.INTERFACE, 84, 60, 120, 4);
     public final Int wheelSlots = integer("wheelSlots", Category.INTERFACE, 10, 4, 12, 1);

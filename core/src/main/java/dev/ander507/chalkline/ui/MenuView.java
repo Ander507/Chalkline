@@ -32,11 +32,14 @@ public final class MenuView implements View {
     private String tip = "";
     private String message = "";
     private long messageUntil;
+    /** Runs once there is something to measure text with. */
+    private Runnable opening;
 
     public MenuView(Chalkline app) {
         this.app = app;
         pages.add(new HomePage(this));
         pages.add(new MarkersPage(this));
+        pages.add(new WaypointsPage(this));
         pages.add(new ProfilesPage(this));
         pages.add(new RoutesPage(this));
         pages.add(new SequencesPage(this));
@@ -58,7 +61,26 @@ public final class MenuView implements View {
         return v;
     }
 
-    private static final String[] NAMES = {"home", "markers", "profiles", "routes", "sequences", "presets", "notes", "practice", "transfer", "settings", "help", "about"};
+    public static MenuView waypoints(Chalkline app) {
+        MenuView v = new MenuView(app);
+        v.page = 2;
+        return v;
+    }
+
+    /** Asks for the name of a new waypoint, at the targeted block if there is one and else at the player. */
+    public static MenuView newWaypoint(Chalkline app, dev.ander507.chalkline.app.Hit target) {
+        MenuView v = waypoints(app);
+        v.opening = () -> v.page(WaypointsPage.class).create(target);
+        return v;
+    }
+
+    public static MenuView deletingWaypoint(Chalkline app, dev.ander507.chalkline.model.Waypoint w) {
+        MenuView v = waypoints(app);
+        v.opening = () -> v.page(WaypointsPage.class).confirmDelete(w);
+        return v;
+    }
+
+    private static final String[] NAMES = {"home", "markers", "waypoints", "profiles", "routes", "sequences", "presets", "notes", "practice", "transfer", "settings", "help", "about"};
 
     private static String icon(int i) {
         return i == 0 ? "UI_EDIT" : "UI_" + NAMES[i].toUpperCase(java.util.Locale.ROOT);
@@ -212,6 +234,11 @@ public final class MenuView implements View {
         py = (height - ph) / 2;
         wide = pw >= 410;
         nav = wide ? 88 : 20;
+        if (opening != null) {
+            Runnable run = opening;
+            opening = null;
+            run.run();
+        }
         changed = true;
         refresh();
     }

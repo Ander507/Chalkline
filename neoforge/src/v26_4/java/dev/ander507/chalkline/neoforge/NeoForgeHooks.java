@@ -35,6 +35,7 @@ final class NeoForgeHooks {
         });
         modBus.addListener(RegisterRenderPipelinesEvent.class, event -> {
             event.registerStaticPipeline(WorldRenderer.MARKS, RenderPassLayouts.COLOR_DEPTH);
+            event.registerStaticPipeline(WorldRenderer.LABELS, RenderPassLayouts.COLOR_DEPTH);
         });
         modBus.addListener(RegisterHudLayersEvent.class, event -> event.registerAboveAll(Identifier.fromNamespaceAndPath("chalkline", "hud"),
                 graphics -> client.app().renderHud(new GuiCanvas(graphics), graphics.guiWidth(), graphics.guiHeight())));

@@ -14,6 +14,7 @@ import dev.ander507.chalkline.model.Preset;
 import dev.ander507.chalkline.model.Profile;
 import dev.ander507.chalkline.model.Route;
 import dev.ander507.chalkline.model.Sequence;
+import dev.ander507.chalkline.model.Waypoint;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -179,6 +180,7 @@ public final class Marking {
             for (Marker m : ws.markers()) if ((profiles.contains(m.profileId()) || groups.contains(m.groupId())) && seen.add(m.id())) children.add(new Change(m, null));
             for (Route r : ws.routes()) if ((profiles.contains(r.profileId()) || groups.contains(r.groupId())) && seen.add(r.id())) children.add(new Change(r, null));
             for (Sequence s : ws.sequences()) if (profiles.contains(s.profileId()) && seen.add(s.id())) children.add(new Change(s, null));
+            for (Waypoint w : ws.waypoints()) if (profiles.contains(w.profileId()) && seen.add(w.id())) children.add(new Change(w, null));
             for (Group g : ws.groups()) if (profiles.contains(g.profileId()) || groups.contains(g.id())) parents.add(new Change(g, null));
             for (UUID id : profiles) if (ws.profile(id) != null) parents.add(new Change(ws.profile(id), null));
         }
@@ -201,6 +203,9 @@ public final class Marking {
             List<Sequence.Step> steps = new ArrayList<>();
             for (Sequence.Step st : s.steps()) steps.add(new Sequence.Step(st.text(), ws.marker(st.markerId()) == null ? null : fresh.apply(st.markerId())));
             changes.add(new Change(null, s.withParent(fresh.apply(s.id()), copy.id()).withSteps(steps)));
+        }
+        for (Waypoint w : ws.waypoints()) {
+            if (p.id().equals(w.profileId())) changes.add(new Change(null, w.copy(fresh.apply(w.id()), w.name(), now).withProfile(copy.id())));
         }
         return new Edit("chalkline.edit.duplicate_profile", changes);
     }

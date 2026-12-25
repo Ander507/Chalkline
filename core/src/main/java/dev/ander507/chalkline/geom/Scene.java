@@ -33,11 +33,12 @@ public final class Scene {
     /**
      * What the meshes depend on is in the first line; changing it rebuilds them. The rest is read by the shader or per frame.
      *
-     * @param lineWidth factor on every line; @param fadeStart share of the range at which marks begin to fade
+     * @param lineWidth factor on every line; @param fadeStart share of the range at which marks begin to fade;
+     * @param still dashes of animated routes do not move
      */
     public record Options(boolean join, boolean grid, float fillOpacity, float symbolSize,
                           boolean enabled, int range, double fadeStart, double lineWidth, boolean contrast, float symbolRange,
-                          boolean labels, int labelRange, float labelScale, boolean labelsWhenLookingOnly) {
+                          boolean labels, int labelRange, float labelScale, boolean labelsWhenLookingOnly, boolean still) {
         boolean sameMeshes(Options o) {
             return o != null && join == o.join && grid == o.grid && fillOpacity == o.fillOpacity && symbolSize == o.symbolSize;
         }

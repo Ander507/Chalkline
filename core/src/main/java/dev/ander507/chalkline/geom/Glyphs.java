@@ -18,7 +18,7 @@ import java.util.Map;
 public final class Glyphs {
     public static final int SIZE = 12;
     /** Layout of textures/mark/atlas.png, which tools/mark_atlas.py builds from the same file. */
-    static final int CELL = 16, COLUMNS = 16;
+    static final int CELL = 16, COLUMNS = 16, ROWS = 4;
 
     /** @param fill the shape; @param edge the one pixel border around it (coordinates -1..13) */
     public record Glyph(List<Rect> fill, List<Rect> edge) { }
@@ -47,6 +47,13 @@ public final class Glyphs {
     /** Where a symbol sits in the atlas texture, or -1. Interface icons are not in it. */
     static int cell(String name) {
         return CELLS.getOrDefault(name, -1);
+    }
+
+    /** Texture coordinates u0, v0, u1, v1 of the 12 by 12 pixels of a symbol in the atlas. */
+    public static float[] atlas(String name) {
+        int cell = Math.max(0, cell(name)), x = cell % COLUMNS * CELL + 2, y = cell / COLUMNS * CELL + 2;
+        float w = COLUMNS * CELL, h = ROWS * CELL;
+        return new float[] {x / w, y / h, (x + SIZE) / w, (y + SIZE) / h};
     }
 
     /** For the interface: one to three digits, as large as fits the 12 pixel square. */

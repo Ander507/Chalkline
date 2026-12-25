@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /** Test-only source of geometry: a workspace made here instead of the one the mod would load. */
 final class TestFrames implements FrameSource {
-    private static final Scene.Options OPTIONS = new Scene.Options(true, false, 1f, 0.42f, true, 96, 0.75, 1.0, true, 1f, true, 64, 1f, false);
+    private static final Scene.Options OPTIONS = new Scene.Options(true, false, 1f, 0.42f, true, 96, 0.75, 1.0, true, 1f, true, 64, 1f, false, false);
     private String dimension = "minecraft:overworld";
 
     private final Workspace workspace = new Workspace();

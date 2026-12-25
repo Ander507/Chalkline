@@ -4,6 +4,8 @@ import dev.ander507.chalkline.app.Action;
 import dev.ander507.chalkline.app.Chalkline;
 import dev.ander507.chalkline.app.WorldId;
 import dev.ander507.chalkline.geom.Scene;
+import dev.ander507.chalkline.geom.WaypointLayer;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.Connection;
@@ -35,6 +37,12 @@ public final class ChalklineClient {
             @Override
             public Scene scene() {
                 return app.scene();
+            }
+
+            @Override
+            public WaypointLayer waypoints(String dimension, WaypointLayer.Camera camera, ToIntFunction<String> measure) {
+                app.waypoints().prepare(dimension, camera, measure);
+                return app.waypoints().layer();
             }
         };
     }

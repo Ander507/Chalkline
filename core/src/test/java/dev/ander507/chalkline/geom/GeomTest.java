@@ -148,7 +148,7 @@ class GeomTest {
         }
     }
 
-    private static final Scene.Options JOINED = new Scene.Options(true, false, 1, 0.42f, true, 200, 0.75, 1, true, 1, false, 32, 1, false);
+    private static final Scene.Options JOINED = new Scene.Options(true, false, 1, 0.42f, true, 200, 0.75, 1, true, 1, false, 32, 1, false, false);
 
     private Marker plain(P p, Outline outline, int rgb) {
         return new Marker(UUID.randomUUID(), profile.id(), null, MarkerType.BLOCK, "a:b", p.x, p.y, p.z, Face.UP, 0.5f, 1, 0.5f, Box.FULL, 0,
@@ -292,7 +292,7 @@ class GeomTest {
         ws.apply(Edit.create("m", marker(MarkerType.BLOCK, 0, 0, 4000, Face.UP, Box.FULL, Outline.CONTOUR, Expiry.NEVER)));
         Scene scene = new Scene();
         FakeGpu gpu = new FakeGpu();
-        Scene.Options options = new Scene.Options(true, false, 1, 0.36f, true, 96, 0.75, 1, true, 1, true, 32, 1, false);
+        Scene.Options options = new Scene.Options(true, false, 1, 0.36f, true, 96, 0.75, 1, true, 1, true, 32, 1, false, false);
         Runnable frame = () -> scene.update(ws, "a:b", options, m -> MarkerMesher.Emphasis.NONE, 0.5, 2, 0.5, 0, 0, 1, 0.7, gpu);
 
         frame.run();

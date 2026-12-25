@@ -94,7 +94,7 @@ class ConfigTest {
 
         Presets presets = new Presets(root, m -> { });
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        Exchange.write(out, new Exchange.Content(List.of(), List.of(), List.of(), List.of(), List.of(), presets.all(), List.of(mine)),
+        Exchange.write(out, new Exchange.Content(List.of(), List.of(), List.of(), List.of(), List.of(), presets.all(), List.of(mine), List.of()),
                 new Exchange.ExportOptions(true, 0, 0, 0, false, false));
         Exchange.Preview read = Exchange.read(new java.io.ByteArrayInputStream(out.toByteArray()), out.size());
         assertEquals(presets.all(), read.content().presets());

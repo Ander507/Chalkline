@@ -207,7 +207,7 @@ abstract class Page extends Pane {
         private final Consumer<Symbol> done;
 
         SymbolPicker(MenuView menu, Symbol now, Consumer<Symbol> done) {
-            super(menu, menu.app.tr("chalkline.ui.style.symbol"), 7 * 26 + 11, 24 + 4 * 26 + 4);
+            super(menu, menu.app.tr("chalkline.ui.style.symbol"), 7 * 26 + 11, 24 + 5 * 26 + 4);
             this.now = now;
             this.done = done;
         }

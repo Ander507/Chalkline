@@ -84,10 +84,11 @@ public final class NeoForgeSelfTest {
                 for (Path p : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
             }
         }
+        boolean terrain = Scenario.byName(name).terrain();
         LevelSettings settings = new LevelSettings(WORLD, GameType.SPECTATOR,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1, false, false),
-                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, terrain ? new WorldOptions(WorldOptions.parseSeed(Scenario.SEED).orElseThrow(), true, false) : new WorldOptions(1, false, false),
+                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                 new TitleScreen());
     }
 

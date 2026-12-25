@@ -41,6 +41,7 @@ float ck_shape(int id, vec2 p) {
     if (id == 2) return max(abs(a.x - a.y) * 0.7071 - 0.16, max(a.x, a.y) - 0.72);           // Cross
     if (id == 3) return max(min(a.x, a.y) - 0.15, max(a.x, a.y) - 0.86);    // Plus
     if (id == 4) return abs((a.x + a.y - 0.84) * 0.7071) - 0.14;            // Diamond
+    if (id == 6) return max(max(a.x, a.y) - 0.92, (a.x + a.y - 1.66) * 0.7071);             // Filled badge
     return min(length(p) - 0.30, abs(length(p) - 0.76) - 0.11);             // Waypoint
 }
 

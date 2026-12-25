@@ -9,6 +9,7 @@ import dev.ander507.chalkline.model.PracticeSession;
 import dev.ander507.chalkline.model.Profile;
 import dev.ander507.chalkline.model.Route;
 import dev.ander507.chalkline.model.Sequence;
+import dev.ander507.chalkline.model.Waypoint;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,8 +31,8 @@ public final class Workspace {
 
     /** Immutable copy handed to the save thread. Cheap: entities are immutable, only the lists are copied. */
     public record Snapshot(UUID activeProfile, UUID activeGroup, List<Profile> profiles, List<Group> groups, List<Marker> markers,
-                           List<Route> routes, List<Sequence> sequences, List<Note> notes, List<PracticeSession> sessions) {
-        public static final Snapshot EMPTY = new Snapshot(null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+                           List<Route> routes, List<Sequence> sequences, List<Note> notes, List<PracticeSession> sessions, List<Waypoint> waypoints) {
+        public static final Snapshot EMPTY = new Snapshot(null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
     }
 
     private final Map<UUID, Profile> profiles = new LinkedHashMap<>();
@@ -41,8 +42,10 @@ public final class Workspace {
     private final Map<UUID, Sequence> sequences = new LinkedHashMap<>();
     private final Map<UUID, Note> notes = new LinkedHashMap<>();
     private final Map<UUID, PracticeSession> sessions = new LinkedHashMap<>();
-    private final Map<UUID, Marker> temporary = new LinkedHashMap<>();
+    private final Map<UUID, Waypoint> waypoints = new LinkedHashMap<>();
+    private final Map<UUID, Entity> temporary = new LinkedHashMap<>();
     private final Map<String, WorldIndex> dimensions = new HashMap<>();
+    private final Map<String, WaypointIndex> places = new HashMap<>();
     private final Deque<Edit> undo = new ArrayDeque<>();
     private final Deque<Edit> redo = new ArrayDeque<>();
 
@@ -61,6 +64,7 @@ public final class Workspace {
         load(s.routes);
         load(s.sequences);
         load(s.notes);
+        load(s.waypoints);
         load(s.sessions);
         activeProfile = s.activeProfile;
         activeGroup = s.activeGroup;
@@ -92,7 +96,8 @@ public final class Workspace {
 
     public Snapshot snapshot() {
         return new Snapshot(activeProfile, activeGroup, List.copyOf(profiles.values()), List.copyOf(groups.values()), List.copyOf(markers.values()),
-                List.copyOf(routes.values()), List.copyOf(sequences.values()), List.copyOf(notes.values()), List.copyOf(sessions.values()));
+                List.copyOf(routes.values()), List.copyOf(sequences.values()), List.copyOf(notes.values()), List.copyOf(sessions.values()),
+                List.copyOf(waypoints.values()));
     }
 
     // ---- Reading ----
@@ -130,8 +135,8 @@ public final class Workspace {
         return Collections.unmodifiableCollection(sessions.values());
     }
 
-    public Collection<Marker> temporaryMarkers() {
-        return Collections.unmodifiableCollection(temporary.values());
+    public Collection<Waypoint> waypoints() {
+        return Collections.unmodifiableCollection(waypoints.values());
     }
 
     public Profile profile(UUID id) {
@@ -162,8 +167,12 @@ public final class Workspace {
         return id == null ? null : sessions.get(id);
     }
 
+    public Waypoint waypoint(UUID id) {
+        return id == null ? null : waypoints.get(id);
+    }
+
     private Entity find(UUID id) {
-        for (Map<UUID, ? extends Entity> m : List.of(profiles, groups, markers, routes, sequences, notes, sessions)) {
+        for (Map<UUID, ? extends Entity> m : List.of(profiles, groups, markers, routes, sequences, notes, sessions, waypoints)) {
             Entity e = m.get(id);
             if (e != null) return e;
         }
@@ -180,6 +189,11 @@ public final class Workspace {
     /** Null when nothing was ever marked in that dimension. */
     public WorldIndex index(String dimension) {
         return dimensions.get(dimension);
+    }
+
+    /** Null when no waypoint was ever saved in that dimension. */
+    public WaypointIndex waypointIndex(String dimension) {
+        return places.get(dimension);
     }
 
     public Profile activeProfile() {
@@ -205,6 +219,10 @@ public final class Workspace {
         return r.visible() && containerShown(r.profileId(), r.groupId());
     }
 
+    public boolean shown(Waypoint w) {
+        return w.visible() && (w.profileId() == null || containerShown(w.profileId(), null));
+    }
+
     private boolean containerShown(UUID profile, UUID group) {
         Profile p = profiles.get(profile);
         if (p == null || !p.visible()) return false;
@@ -220,6 +238,7 @@ public final class Workspace {
             case Marker m -> m.locked() || lockedContainer(m.profileId(), m.groupId());
             case Route r -> r.locked() || lockedContainer(r.profileId(), r.groupId());
             case Sequence s -> lockedContainer(s.profileId(), null);
+            case Waypoint w -> w.profileId() != null && lockedContainer(w.profileId(), null);
             default -> false;
         };
     }
@@ -317,6 +336,15 @@ public final class Workspace {
             }
             case Sequence s -> store(sequences, s.id(), (Sequence) after);
             case Note n -> store(notes, n.id(), (Note) after);
+            case Waypoint w -> {
+                Waypoint old = store(waypoints, w.id(), (Waypoint) after);
+                if (old != null) places.get(old.dimension()).remove(old);
+                temporary.remove(w.id());
+                if (after != null) {
+                    places.computeIfAbsent(w.dimension(), k -> new WaypointIndex()).add(w);
+                    if (w.expiry().temporary()) temporary.put(w.id(), w);
+                }
+            }
             case PracticeSession s -> store(sessions, s.id(), (PracticeSession) after);
         }
     }
@@ -339,14 +367,15 @@ public final class Workspace {
         if (m != null) index(m.dimension()).redraw(m);
     }
 
-    /** Removes timed markers that ran out and, when asked, those that only last until disconnect. Returns how many. */
+    /** Removes timed markers and waypoints that ran out and, when asked, those that only last until disconnect. Returns how many. */
     public int expire(long now, boolean disconnected) {
         if (temporary.isEmpty()) return 0;
         List<Change> gone = null;
-        for (Marker m : temporary.values()) {
-            if (m.expiry().expired(now) || disconnected && m.expiry().kind() == Expiry.Kind.DISCONNECT) {
+        for (Entity e : temporary.values()) {
+            Expiry expiry = e instanceof Marker m ? m.expiry() : ((Waypoint) e).expiry();
+            if (expiry.expired(now) || disconnected && expiry.kind() == Expiry.Kind.DISCONNECT) {
                 if (gone == null) gone = new ArrayList<>();
-                gone.add(new Change(m, null));
+                gone.add(new Change(e, null));
             }
         }
         if (gone == null) return 0;

@@ -9,6 +9,7 @@ import dev.ander507.chalkline.model.Profile;
 import dev.ander507.chalkline.model.Route;
 import dev.ander507.chalkline.model.Sequence;
 import dev.ander507.chalkline.model.Text;
+import dev.ander507.chalkline.model.Waypoint;
 import dev.ander507.chalkline.store.Exchange;
 import dev.ander507.chalkline.store.ExchangeException;
 import dev.ander507.chalkline.store.Palettes;
@@ -33,7 +34,9 @@ final class TransferPage extends Page {
 
     // Export
     private final Set<UUID> profiles = new LinkedHashSet<>();
-    private boolean markers = true, routes = true, sequences = true, presets, palettes, relative, texts = true, prepared;
+    private boolean markers = true, routes = true, sequences = true, waypoints = true, unfiled, presets, palettes, relative, texts = true, prepared;
+    /** When not empty, exactly these waypoints and nothing else. */
+    private final Set<UUID> only = new LinkedHashSet<>();
     private String fileName = "";
 
     // Import
@@ -56,9 +59,18 @@ final class TransferPage extends Page {
     void exportProfile(UUID id) {
         prepare();
         tab = Tab.EXPORT;
+        only.clear();
         profiles.clear();
         profiles.add(id);
         fileName = ws().profile(id).name();
+    }
+
+    void exportWaypoints(Set<UUID> ids) {
+        prepare();
+        tab = Tab.EXPORT;
+        only.clear();
+        only.addAll(ids);
+        fileName = t("nav.waypoints");
     }
 
     private Path folder() {
@@ -107,26 +119,21 @@ final class TransferPage extends Page {
 
     private void export(Form f) {
         f.heading(t("export.what"));
-        for (Profile p : ws().profiles()) f.toggle(p.name(), profiles.contains(p.id()), v -> flip(() -> {
-            if (v) profiles.add(p.id());
-            else profiles.remove(p.id());
-        }));
-        f.gap(4);
-        f.toggle(t("export.markers"), markers, v -> flip(() -> markers = v));
-        f.toggle(t("export.routes"), routes, v -> flip(() -> routes = v));
-        f.toggle(t("export.sequences"), sequences, v -> flip(() -> sequences = v));
-        f.toggle(t("export.presets"), presets, v -> flip(() -> presets = v));
-        f.toggle(t("export.palettes"), palettes, v -> flip(() -> palettes = v));
-        f.toggle(t("export.texts"), texts, v -> flip(() -> texts = v));
+        if (!only.isEmpty()) {
+            f.text(t("export.only_waypoints", only.size()), Ui.SOFT);
+            f.buttons(f.button(null, t("export.choose_other"), () -> flip(only::clear)));
+        } else {
+            contents(f);
+        }
         f.heading(t("export.positions"));
         f.toggle(t("export.relative"), relative, v -> flip(() -> relative = v));
         f.text(t(relative ? "export.relative_text" : "export.absolute_text"), relative ? ui.muted() : 0xFFFBBF24);
         f.field("file", t("export.file"), fileName, Text.NAME, s -> fileName = s);
         Exchange.Content c = selection();
-        f.text(t("export.summary", c.markers().size(), c.routes().size(), c.sequences().size()), ui.muted());
-        boolean any = !c.profiles().isEmpty() || !c.presets().isEmpty() || !c.palettes().isEmpty();
+        f.text(t("export.summary", c.markers().size(), c.routes().size(), c.sequences().size(), c.waypoints().size()), ui.muted());
+        boolean any = !c.waypoints().isEmpty() || !c.profiles().isEmpty() || !c.presets().isEmpty() || !c.palettes().isEmpty();
         f.buttons(f.button("UI_TRANSFER", t("export"), () -> {
-                    if (!relative && app.settings().exportCoordinatesWarning.get() && !(c.markers().isEmpty() && c.routes().isEmpty())) {
+                    if (!relative && app.settings().exportCoordinatesWarning.get() && !(c.markers().isEmpty() && c.routes().isEmpty() && c.waypoints().isEmpty())) {
                         menu.open(new Modal.Confirm(menu, t("export.warning_title"), t("export.warning_text"), t("export"), false, this::write));
                     } else {
                         write();
@@ -136,14 +143,35 @@ final class TransferPage extends Page {
         f.text(t("export.privacy"), Ui.FAINT);
     }
 
+    private void contents(Form f) {
+        for (Profile p : ws().profiles()) f.toggle(p.name(), profiles.contains(p.id()), v -> flip(() -> {
+            if (v) profiles.add(p.id());
+            else profiles.remove(p.id());
+        }));
+        f.gap(4);
+        f.toggle(t("export.markers"), markers, v -> flip(() -> markers = v));
+        f.toggle(t("export.routes"), routes, v -> flip(() -> routes = v));
+        f.toggle(t("export.sequences"), sequences, v -> flip(() -> sequences = v));
+        f.toggle(t("export.waypoints"), waypoints, v -> flip(() -> waypoints = v));
+        f.toggle(t("export.unfiled"), unfiled, v -> flip(() -> unfiled = v));
+        f.toggle(t("export.presets"), presets, v -> flip(() -> presets = v));
+        f.toggle(t("export.palettes"), palettes, v -> flip(() -> palettes = v));
+        f.toggle(t("export.texts"), texts, v -> flip(() -> texts = v));
+    }
+
     private Exchange.Content selection() {
+        if (!only.isEmpty()) {
+            List<Waypoint> chosen = ws().waypoints().stream().filter(p -> only.contains(p.id())).toList();
+            return new Exchange.Content(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), chosen);
+        }
         List<Profile> ps = ws().profiles().stream().filter(p -> profiles.contains(p.id())).toList();
         List<Group> gs = ws().groups().stream().filter(g -> profiles.contains(g.profileId())).toList();
         List<Marker> ms = !markers ? List.of() : ws().markers().stream().filter(m -> profiles.contains(m.profileId())).toList();
         List<Route> rs = !routes ? List.of() : ws().routes().stream().filter(r -> profiles.contains(r.profileId())).toList();
         List<Sequence> ss = !sequences ? List.of() : ws().sequences().stream().filter(s -> profiles.contains(s.profileId())).toList();
         List<Palettes.Palette> pal = !palettes ? List.of() : app.palettes().all().stream().filter(p -> !app.palettes().builtIn(p.name())).toList();
-        return new Exchange.Content(ps, gs, ms, rs, ss, presets ? app.presets().all() : List.of(), pal);
+        return new Exchange.Content(ps, gs, ms, rs, ss, presets ? app.presets().all() : List.of(), pal,
+                ws().waypoints().stream().filter(p -> p.profileId() == null ? unfiled : waypoints && profiles.contains(p.profileId())).toList());
     }
 
     private void write() {
@@ -160,6 +188,11 @@ final class TransferPage extends Page {
                 ox = Math.min(ox, (int) Math.floor(p.x()));
                 oy = Math.min(oy, (int) Math.floor(p.y()));
                 oz = Math.min(oz, (int) Math.floor(p.z()));
+            }
+            for (Waypoint p : c.waypoints()) {
+                ox = Math.min(ox, p.x());
+                oy = Math.min(oy, p.y());
+                oz = Math.min(oz, p.z());
             }
             if (ox == Integer.MAX_VALUE) ox = oy = oz = 0;
         }
@@ -209,8 +242,8 @@ final class TransferPage extends Page {
         if (preview == null) return;
         Exchange.Content c = preview.content();
         f.heading(t("import.contains"));
-        f.text(t("import.summary", c.profiles().size(), c.groups().size(), c.markers().size(), c.routes().size(), c.sequences().size(), c.presets().size(), c.palettes().size()), Ui.SOFT);
-        boolean placed = !c.markers().isEmpty() || !c.routes().isEmpty();
+        f.text(t("import.summary", c.profiles().size(), c.groups().size(), c.markers().size(), c.routes().size(), c.sequences().size(), c.presets().size(), c.palettes().size(), c.waypoints().size()), Ui.SOFT);
+        boolean placed = !c.markers().isEmpty() || !c.routes().isEmpty() || !c.waypoints().isEmpty();
         if (placed) f.text(t("import.size", preview.max()[0] - preview.min()[0] + 1, preview.max()[1] - preview.min()[1] + 1, preview.max()[2] - preview.min()[2] + 1,
                 String.join(", ", preview.dimensions().stream().map(Page::shortDimension).toList())), Ui.SOFT);
         if (preview.skipped() > 0) f.text(t("import.skipped", preview.skipped()), 0xFFFBBF24);
