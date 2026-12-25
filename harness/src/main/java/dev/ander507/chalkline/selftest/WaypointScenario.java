@@ -46,7 +46,7 @@ final class WaypointScenario implements Scenario {
     WaypointScenario(boolean bench) {
         act(100, mc -> {
             mc.gui.setScreen(null);
-            mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+            FullSpeed.keep(mc);
             mc.options.renderDistance().set(12);
             command(mc, "gamerule advance_time false");
             command(mc, "time set 2000");

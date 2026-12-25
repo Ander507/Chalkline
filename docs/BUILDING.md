@@ -15,7 +15,7 @@ A target can cover several Minecraft versions, for example 26.1 to 26.1.2. `-Pmc
 
 ## In-game tests
 
-These start a real client, play a scenario and save screenshots. Look at the pictures: a run without errors does not prove that the marks are in the right place.
+These start a real client, play a scenario and save screenshots. The window stays hidden and the mouse is left alone, so you can go on working; the mixins for that are in `harness/` and never part of a release. Look at the pictures: a run without errors does not prove that the marks are in the right place.
 
 ```sh
 ./gradlew :fabric:runClientGameTest -Pscenario=scene
@@ -27,3 +27,7 @@ Scenarios: `scene`, `marks`, `places`, `motion`, `waypoints`, `docs`, `bench`, `
 ## Icons
 
 `python tools/mark_atlas.py` packs the symbols after a change to `glyphs.txt`. `python branding/icon.py` draws the mod icon. Both need Pillow, the second also numpy.
+
+## Publishing
+
+See [Releasing](RELEASING.md).

@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 class LanguageTest {
     private static final Path LANG = Path.of("../minecraft/src/main/resources/assets/chalkline/lang");
     private static final Pattern LITERAL = Pattern.compile("\"@?((?:chalkline|key)\\.[a-zA-Z0-9_.]*[a-zA-Z0-9_])\"");
-    private static final Pattern SHORT = Pattern.compile("(?<![\\w.])t\\((?:[^\"();]*\\? )?\"([a-z0-9_.]*[a-z0-9_])\"(?: : \"([a-z0-9_.]*[a-z0-9_])\")?[,)]");
+    private static final Pattern SHORT = Pattern.compile("(?<![\\w.])(?:t\\(|link\\(f, )(?:[^\"();]*\\? )?\"([a-z0-9_.]*[a-z0-9_])\"(?: : \"([a-z0-9_.]*[a-z0-9_])\")?[,)]");
     /** Prefixes that code completes itself, and names that are not texts. */
     private static final Set<String> NOT_TEXTS = Set.of("chalkline.json", "chalkline.size", "chalkline.selftest", "chalkline.screenshots");
 

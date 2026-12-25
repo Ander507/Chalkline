@@ -32,16 +32,46 @@ if (mcInfo.modmenu) {
 
 // Visual tests: a real client, a flat world, screenshots in fabric/build/screenshots. Never part of the release jar.
 //   gradlew :fabric:runClientGameTest            (-Pbackend=opengl or vulkan to choose the graphics API)
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = 'chalkline_test'
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
+// Fabric has client tests of its own from 1.21.4 on. Older targets run the same scenarios tick by tick, like NeoForge.
+if (target.fabric_ticked_tests) {
+    sourceSets {
+        gametest {
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.runtimeClasspath + main.output
+            resources.srcDirs = [file('src/ticked/resources')]
+        }
+    }
+    loom.mods.register('chalkline_test') { sourceSet sourceSets.gametest }
+    loom.runs.register('clientGameTest') {
+        client()
+        source sourceSets.gametest
+        runDir = 'build/run/clientGameTest'
+    }
+    tasks.register('emptyRunFolder') {
+        def folder = layout.buildDirectory.dir('run/clientGameTest')
+        outputs.upToDateWhen { false }
+        doLast {
+            def dir = folder.get().asFile
+            delete(dir)
+            dir.mkdirs()
+            new File(dir, 'options.txt').text = "onboardAccessibility:false\npauseOnLostFocus:false\nnarrator:0\n" +
+                    "soundCategory_master:0.0\nrenderDistance:6\ntutorialStep:none\n"
+        }
+    }
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach { dependsOn 'emptyRunFolder' }
+} else {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = 'chalkline_test'
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
     }
 }
 sourceSets.gametest.java.srcDirs = [overlay('overlayTest', 'java', [file('selftest'), rootProject.file('harness/src')])]
+sourceSets.gametest.resources.srcDir overlay('overlayTestResources', 'resources', [rootProject.file('harness/src')])
 
 loom.runs.named('clientGameTest') {
     property('chalkline.screenshots', layout.buildDirectory.dir('screenshots').get().asFile.absolutePath)

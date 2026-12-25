@@ -51,6 +51,56 @@
         "mc.gameRenderer.mainRenderTarget()": "mc.getMainRenderTarget()",
         "world.getConnection()": "world.getClientLevel()"
       }
+    },
+    {
+      "name": "v1_21_11",
+      "replace": {
+        "GuiGraphicsExtractor": "GuiGraphics",
+        "graphics.text": "graphics.drawString",
+        "new CharacterEvent(c)": "new CharacterEvent(c, 0)",
+        "net.minecraft.client.renderer.state.level.CameraRenderState": "net.minecraft.client.renderer.state.CameraRenderState",
+        "world.getClientLevel()": "world.getClientWorld()",
+        "withDeltaTicks": "withTickDelta",
+        "new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT": "false, Difficulty.PEACEFUL, true, new net.minecraft.world.level.gamerules.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT"
+      }
+    },
+    {
+      "name": "v1_21_10",
+      "replace": {
+        "net.minecraft.resources.Identifier": "net.minecraft.resources.ResourceLocation",
+        "Identifier": "ResourceLocation",
+        "dimension().identifier()": "dimension().location()",
+        "net.minecraft.util.Util": "net.minecraft.Util",
+        "net.minecraft.world.level.gamerules.GameRules": "net.minecraft.world.level.GameRules",
+        "event.hasControlDownWithQuirk()": "event.hasControlDown()"
+      }
+    },
+    {
+      "name": "v1_21_8",
+      "replace": {
+        "#version 330": "#version 150"
+      }
+    },
+    {
+      "name": "v1_21_5",
+      "replace": {
+        "SharedConstants.getCurrentVersion().name()": "SharedConstants.getCurrentVersion().getName()"
+      }
+    },
+    {
+      "name": "v1_21_4"
+    },
+    {
+      "name": "v1_21_1",
+      "replace": {
+        "net.minecraft.client.renderer.CompiledShaderProgram": "net.minecraft.client.renderer.ShaderInstance",
+        "CompiledShaderProgram": "ShaderInstance",
+        "import com.mojang.blaze3d.buffers.BufferUsage;": "",
+        "BufferUsage.STATIC_WRITE": "VertexBuffer.Usage.STATIC",
+        "mc.getDeltaTracker()": "mc.getTimer()",
+        "RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT)": "RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)",
+        "new net.minecraft.world.level.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures())": "new net.minecraft.world.level.GameRules()"
+      }
     }
   ],
   "targets": [
@@ -62,7 +112,15 @@
       "versions": [
         "26.4",
         "26.4.1"
-      ]
+      ],
+      "verified": {
+        "fabric": [
+          "26.4.1"
+        ],
+        "neoforge": [
+          "26.4.1"
+        ]
+      }
     },
     {
       "name": "26.3",
@@ -72,7 +130,15 @@
       "versions": [
         "26.3"
       ],
-      "fabric_mixins": "v26_3"
+      "fabric_mixins": "v26_3",
+      "verified": {
+        "fabric": [
+          "26.3"
+        ],
+        "neoforge": [
+          "26.3"
+        ]
+      }
     },
     {
       "name": "26.2",
@@ -81,7 +147,15 @@
       "obfuscated": false,
       "versions": [
         "26.2"
-      ]
+      ],
+      "verified": {
+        "fabric": [
+          "26.2"
+        ],
+        "neoforge": [
+          "26.2"
+        ]
+      }
     },
     {
       "name": "26.1",
@@ -92,7 +166,114 @@
         "26.1",
         "26.1.1",
         "26.1.2"
-      ]
+      ],
+      "verified": {
+        "fabric": [
+          "26.1.2"
+        ],
+        "neoforge": [
+          "26.1.2"
+        ]
+      }
+    },
+    {
+      "name": "1.21.11",
+      "generation": "v1_21_11",
+      "java": 21,
+      "obfuscated": true,
+      "versions": [
+        "1.21.11"
+      ],
+      "fabric_mixins": "v1_21_9",
+      "verified": {
+        "fabric": [
+          "1.21.11"
+        ],
+        "neoforge": [
+          "1.21.11"
+        ]
+      }
+    },
+    {
+      "name": "1.21.10",
+      "generation": "v1_21_10",
+      "java": 21,
+      "obfuscated": true,
+      "versions": [
+        "1.21.9",
+        "1.21.10"
+      ],
+      "fabric_mixins": "v1_21_9",
+      "verified": {
+        "fabric": [
+          "1.21.10"
+        ],
+        "neoforge": [
+          "1.21.10"
+        ]
+      }
+    },
+    {
+      "name": "1.21.8",
+      "generation": "v1_21_8",
+      "java": 21,
+      "obfuscated": true,
+      "versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "fabric_mixins": "v1_21_2",
+      "verified": {
+        "fabric": [],
+        "neoforge": []
+      }
+    },
+    {
+      "name": "1.21.5",
+      "generation": "v1_21_5",
+      "java": 21,
+      "obfuscated": true,
+      "versions": [
+        "1.21.5"
+      ],
+      "fabric_mixins": "v1_21_2",
+      "verified": {
+        "fabric": [],
+        "neoforge": []
+      }
+    },
+    {
+      "name": "1.21.4",
+      "generation": "v1_21_4",
+      "java": 21,
+      "obfuscated": true,
+      "versions": [
+        "1.21.2",
+        "1.21.3",
+        "1.21.4"
+      ],
+      "fabric_mixins": "v1_21_2",
+      "fabric_ticked_tests": true,
+      "verified": {
+        "fabric": [],
+        "neoforge": []
+      }
+    },
+    {
+      "name": "1.21.1",
+      "generation": "v1_21_1",
+      "java": 21,
+      "obfuscated": true,
+      "versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "fabric_ticked_tests": true,
+      "verified": {
+        "fabric": [],
+        "neoforge": []
+      }
     }
   ],
   "minecraft": {

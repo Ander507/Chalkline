@@ -1,0 +1,15 @@
+{
+  "vertex": "chalkline:mark",
+  "fragment": "chalkline:mark",
+  "attributes": ["Position", "Color", "UV0", "UV2"],
+  "samplers": [{ "name": "Sampler0" }],
+  "uniforms": [
+    { "name": "MarkView", "type": "matrix4x4", "count": 16, "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] },
+    { "name": "MarkSettings", "type": "matrix4x4", "count": 16, "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "FogStart", "type": "float", "count": 1, "values": [1.0] },
+    { "name": "FogEnd", "type": "float", "count": 1, "values": [1.0] },
+    { "name": "FogShape", "type": "int", "count": 1, "values": [0] }
+  ]
+}

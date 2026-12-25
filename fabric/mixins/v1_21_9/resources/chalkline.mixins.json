@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.ander507.chalkline.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GameRendererAccess", "LevelRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -32,7 +32,7 @@ final class MarksScenario implements Scenario {
         act(20, mc -> {
             mc.gui.setScreen(null);
             mc.options.fov().set(54);
-            mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+            FullSpeed.keep(mc);
             mc.options.fovEffectScale().set(0.0);
             mc.options.bobView().set(false);
             mc.options.cloudStatus().set(CloudStatus.OFF);

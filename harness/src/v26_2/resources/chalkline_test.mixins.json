@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.ander507.chalkline.selftest.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["QuietMouse", "QuietShow", "QuietWindow"],
+  "injectors": { "defaultRequire": 1 }
+}

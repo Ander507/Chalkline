@@ -1,9 +1,15 @@
+# The first two lines may only be left out from NeoForge 21.5 on
+modLoader = "javafml"
+loaderVersion = "[1,)"
 license = "MPL-2.0"
 
 [[mods]]
 modId = "chalkline_selftest"
 version = "1"
 displayName = "Chalkline self test"
+
+[[mixins]]
+config = "chalkline_test.mixins.json"
 
 [[dependencies.chalkline_selftest]]
 modId = "chalkline"

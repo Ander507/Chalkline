@@ -7,6 +7,7 @@ wireSources('neoforge')
 sourceSets {
     selftest {
         java.srcDirs = [overlay('overlayTest', 'java', [file('selftest'), rootProject.file('harness/src')])]
+        resources.srcDir overlay('overlayTestResources', 'resources', [rootProject.file('harness/src')])
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
     }
@@ -53,6 +54,9 @@ tasks.register('selftestOptions') {
         def file = options.get().asFile
         delete(file.parentFile)
         file.parentFile.mkdirs()
+        // NeoForge's loading window belongs to the loader and would show up before any mod can stop it
+        new File(file.parentFile, 'config').mkdirs()
+        new File(file.parentFile, 'config/fml.toml').text = "earlyWindowControl = false\n"
         file.text = "onboardAccessibility:false\npauseOnLostFocus:false\nnarrator:0\nsoundCategory_master:0.0\n" +
                 "renderDistance:6\ntutorialStep:none\nimprovedTransparency:${oit}\n"
     }

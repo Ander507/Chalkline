@@ -4,6 +4,7 @@
   "version": "1",
   "name": "Chalkline self test",
   "environment": "client",
+  "mixins": ["chalkline_test.mixins.json"],
   "entrypoints": {
     "fabric-client-gametest": ["dev.ander507.chalkline.selftest.FabricSelfTest"]
   }

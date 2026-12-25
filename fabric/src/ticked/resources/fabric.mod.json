@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "chalkline_test",
+  "version": "1",
+  "name": "Chalkline self test",
+  "environment": "client",
+  "mixins": ["chalkline_test.mixins.json"],
+  "entrypoints": {
+    "client": ["dev.ander507.chalkline.selftest.FabricSelfTest"]
+  }
+}

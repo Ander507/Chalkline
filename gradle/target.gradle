@@ -43,8 +43,10 @@ ext.overlay = { String name, String kind, List<File> roots ->
                     .collect { [java.util.regex.Pattern.compile((it.key =~ /^\w/ ? "(?<!\\w)" : "") + java.util.regex.Pattern.quote(it.key) + (it.key =~ /\w$/ ? "(?!\\w)" : "")), java.util.regex.Matcher.quoteReplacement(it.value)] }
             roots.each { root ->
                 from(new File(root, "${folder}/${kind}")) {
-                    if (kind == 'java' && steps) {
-                        filter { String line -> steps.inject(line) { l, step -> step[0].matcher(l).replaceAll(step[1]) } }
+                    if (steps) {
+                        filesMatching(['**/*.java', '**/*.vsh', '**/*.fsh', '**/*.glsl']) {
+                            filter { String line -> steps.inject(line) { l, step -> step[0].matcher(l).replaceAll(step[1]) } }
+                        }
                     }
                 }
             }

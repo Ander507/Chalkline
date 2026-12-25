@@ -29,6 +29,7 @@ public interface Scenario {
             case "places" -> new MarksScenario("places");
             case "motion" -> new MarksScenario("motion");
             case "bench" -> new MarksScenario("bench");
+            case "docs" -> new DocsScenario();
             case "waypoints" -> new WaypointScenario(false);
             case "waypoint-bench" -> new WaypointScenario(true);
             default -> throw new IllegalArgumentException("Unknown scenario " + name);
